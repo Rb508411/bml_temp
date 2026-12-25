@@ -8,10 +8,35 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
-        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-        .container { width: 100%; max-width: 900px; background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        h1 { text-align: center; color: #2c3e50; margin-top: 0; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f0f4f8; color: #00338D; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 900px; background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.1); margin-bottom: 20px; box-sizing: border-box; }
         
+        /* Header Style แบบเดียวกับ TempBML.html */
+        .header {
+            background: linear-gradient(135deg, #00338D, #34495e);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin: 0 -20px 20px -20px;
+        }
+        .header h1 { margin: 0; font-size: 1.4rem; line-height: 1.4; color: white; }
+
+        /* Menu Links Style แบบเดียวกับ TempBML.html */
+        .menu-bar {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
+            background-color: #f8f9fa; padding: 10px; border-radius: 8px; border-left: 4px solid #00338D; flex-wrap: wrap; gap: 10px;
+        }
+        .menu-link-btn {
+            color: white !important; padding: 10px 15px; border-radius: 6px; text-decoration: none;
+            font-size: 0.95rem; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); transition: all 0.3s ease;
+        }
+        .menu-btn-main { background-color: #2c3e50; } .menu-btn-main:hover { background-color: #939393; transform: translateY(-2px); }
+        .menu-btn-map { background-color: #00338D; } .menu-btn-map:hover { background-color: #001f5c; transform: translateY(-2px); }
+        .menu-btn-sum { background-color: #e67e22; } .menu-btn-sum:hover { background-color: #d35400; transform: translateY(-2px); }
+        .menu-btn-frost { background-color: #3a2dec; } .menu-btn-frost:hover { background-color: #595beb; transform: translateY(-2px); }
+        .menu-btn-edit { background-color: #e74c3c; } .menu-btn-edit:hover { background-color: #c0392b; transform: translateY(-2px); }
+        .menu-btn-unlock { background-color: #8e44ad; } .menu-btn-unlock:hover { background-color: #732d91; transform: translateY(-2px); }
+
         .controls, .export-controls { display: flex; gap: 15px; flex-wrap: wrap; background-color: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px; align-items: center; }
         .export-all-controls { display: flex; gap: 12px; flex-wrap: wrap; background-color: #eaf2f8; border-left: 4px solid #00338D; padding: 15px; border-radius: 8px; margin-bottom: 20px; align-items: center; }
         
@@ -21,32 +46,43 @@
         .btn-export-all { background-color: #00338D; color: white; border: none; padding: 10px 20px; font-size: 1rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.3s; }
         .btn-export-all:hover { background-color: #001f5c; }
         
-        /* ปรับความสูงกราฟจาก 50vh เป็น 65vh */
         .chart-container { position: relative; height: 65vh; width: 100%; margin-bottom: 20px; }
         #loading { text-align: center; color: #e67e22; font-weight: bold; font-size: 1.2rem; display: none; margin: 20px 0; }
         
-        .data-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; text-align: center; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; text-align: center; color: #2c3e50; }
         .data-table th { background-color: #34495e; color: white; padding: 10px; border: 1px solid #bdc3c7; }
         .data-table td { padding: 8px; border: 1px solid #bdc3c7; }
         .data-table tr:nth-child(even) { background-color: #f9f9f9; }
-
-        /* สไตล์สำหรับปุ่มนำทาง (Navigation) */
-        .nav-buttons { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
-        .nav-btn { text-decoration: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; color: white; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .btn-home { background-color: #34495e; } .btn-home:hover { background-color: #2c3e50; }
-        .btn-summary { background-color: #e67e22; } .btn-summary:hover { background-color: #d35400; }
     </style>
 </head>
 <body>
 
 <div class="container">
 
-    <div class="nav-buttons">
-        <a href="https://rb508411.github.io/bml_temp/TempBML.html" class="nav-btn btn-home">🏠 กลับหน้าบันทึกหลัก</a>
-        <a href="https://rb508411.github.io/bml_temp/Summarize_BML.html" class="nav-btn btn-summary">📝 ไปหน้ารายงานสรุป</a>
+    <!-- โลโก้ N Health -->
+    <div style="text-align: center; padding-top: 10px; margin-bottom: 15px;">
+        <img src="https://storage.googleapis.com/nh-uat-corp/2024/6/update_N_Health_d5a05fd0a9/update_N_Health_d5a05fd0a9.png" alt="N Health Logo" style="max-height: 70px; width: auto; object-fit: contain;">
     </div>
-    <h1>📊 Dashboard อุณหภูมิและความชื้น</h1>
 
+    <!-- Header -->
+    <div class="header">
+        <h1>📊 Dashboard อุณหภูมิและความชื้น<br><small style="font-weight:normal; font-size:1rem;">Molecular Laboratory</small></h1>
+    </div>
+
+    <!-- แถบเมนูลิงก์ -->
+    <div class="menu-bar">
+        <h3 style="margin-top:0; margin-bottom:0; color: #2c3e50;">เลือกหน้าต่าง</h3>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="https://rb508411.github.io/bml_temp/TempBML.html" class="menu-link-btn menu-btn-main">🏠 หน้าหลัก</a>
+            <a href="https://rb508411.github.io/bml_temp/BML_map.html" target="_blank" class="menu-link-btn menu-btn-map">🗺️ ผังห้อง</a>
+            <a href="https://rb508411.github.io/bml_temp/Summarize_BML.html" target="_blank" class="menu-link-btn menu-btn-sum">📝 รายงานสรุป</a>
+            <a href="https://rb508411.github.io/bml_temp/BML_defrost.html" target="_blank" class="menu-link-btn menu-btn-frost">❄️ กิจกรรมตู้เย็น</a>
+            <a href="https://rb508411.github.io/bml_temp/BML_edit.html" target="_blank" id="btn-menu-edit" class="menu-link-btn menu-btn-edit" style="display: none;">✏️ แก้ไขข้อมูล</a>
+            <a href="https://rb508411.github.io/bml_temp/Unlock_BML.html" target="_blank" id="btn-menu-unlock" class="menu-link-btn menu-btn-unlock" style="display: none;">🔓 ปลดล็อกห้อง</a>
+        </div>
+    </div>
+
+    <!-- ตัวกรองกราฟ -->
     <div class="controls">
         <select id="viewType" onchange="updateSubFilter()">
             <option value="room_temp">🌡️ ดูอุณหภูมิห้อง (รายห้อง)</option>
@@ -60,6 +96,7 @@
         </select>
     </div>
 
+    <!-- ส่งออกเฉพาะกราฟ/ตารางที่เลือกดู -->
     <div class="export-controls">
         <h4 style="margin:0; color:#34495e;">📤 ส่งออก (หน้าจอนี้):</h4>
         <select id="export-format">
@@ -74,9 +111,9 @@
         <button class="btn-export" onclick="handleExport()">ส่งออกข้อมูล</button>
     </div>
 
-    <!-- ส่วนใหม่: ส่งออกข้อมูลทั้งหมดในไฟล์เดียว แยก Sheet ตามชนิดอุปกรณ์ -->
+    <!-- ส่งออกข้อมูลทั้งหมดในไฟล์เดียว แยก Sheet ตามชนิดอุปกรณ์ + Raw Log -->
     <div class="export-all-controls">
-        <h4 style="margin:0; color:#00338D; width: 100%;">📦 ส่งออกข้อมูลทั้งหมด (ไฟล์ Excel เดียว แยก Sheet ตามชนิดอุปกรณ์):</h4>
+        <h4 style="margin:0; color:#00338D; width: 100%;">📦 ส่งออกข้อมูลทั้งหมด (ไฟล์ Excel เดียว แยก Sheet ตามชนิดอุปกรณ์ + Raw Log):</h4>
         <label for="export-all-start" style="font-weight:bold; color:#2c3e50;">ตั้งแต่:</label>
         <input type="date" id="export-all-start">
         <label for="export-all-end" style="font-weight:bold; color:#2c3e50;">ถึง:</label>
@@ -96,10 +133,65 @@
 </div>
 
 <script>
-    // *** ให้นำ URL ของ Google Apps Script มาใส่ตรงนี้ ***
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwWYzohslXOIFKacZ_4UcFQrJ5WL_FE8FWuresqT3_TkpciFBrGXM_wIY1a2l5A5TE/exec";
     let currentUser = localStorage.getItem('lab_logged_in_user') || "ไม่ระบุตัวตน";
-    
+
+    // รายชื่อห้องและเครื่องมือมาตรฐานทั้งหมด (อ้างอิงจาก TempBML.html)
+    const LAB_CONFIG = {
+        "Stock Room": [],
+        "Sample Preparation Room": [
+            "ตู้เย็น (BML-MOL-210)",
+            "ตู้เย็น (BML-MOL-488)",
+            "ตู้เย็น -20 °C (BML-MOL-488)",
+            "ตู้เย็น -20 °C (BML-MOL-121)",
+            "ตู้เย็น -20 °C (BML-MOL-123)",
+            "ตู้เย็น -30 °C (BML-MOL-207)"
+        ],
+        "MMX Room": [
+            "ตู้เย็น (BML-MOL-353)",
+            "ตู้เย็น -20 °C (BML-MOL-353)"
+        ],
+        "PCR Setup Room": [],
+        "PCR 1 (หน้าห้อง MMX)": [
+            "ตู้เย็น (BML-MOL-211)",
+            "ตู้เย็น -30 °C (BML-MOL-206)",
+            "ตู้เย็น -20 °C (BML-MOL-489)",
+            "ตู้เย็น (BML-MOL-352)"
+        ],
+        "PCR 1 (หน้าห้อง Post PCR)": [
+            "ตู้เย็น (BML-MOL-616)"
+        ],
+        "BSL-2 Room": [
+            "ตู้เย็น -70 °C (BML-MOL-220)",
+            "ตู้เย็น -70 °C (BML-MOL-125)",
+            "ตู้เย็น -70 °C (BML-MOL-124)"
+        ],
+        "Sample Prep 2 Room": [],
+        "Pre-PCR Room": [],
+        "Library Preparation": [
+            "ตู้เย็น (BML-MOL-539)",
+            "ตู้เย็น -20 °C (BML-MOL-617) บน",
+            "ตู้เย็น -20 °C (BML-MOL-617) ล่าง",
+            "ตู้เย็น -70 °C (BML-MOL-566)"
+        ],
+        "Post PCR Room": [],
+        "Cobas 6800 Room": [],
+        "Automation Zone": [
+            "ตู้เย็น (BML-MOL-139)"
+        ],
+        "Sequencing Room": [],
+        "Analysis Room": [
+            "ตู้เย็น (BML-MOL-619)",
+            "ตู้เย็น -20 °C (BML-MOL-620) บน",
+            "ตู้เย็น -20 °C (BML-MOL-620) ล่าง",
+            "ตู้เย็น -20 °C (BML-MOL-680) บน",
+            "ตู้เย็น -20 °C (BML-MOL-680) ล่าง"
+        ],
+        "Stock 1st floor": [
+            "ตู้เย็น (Stock 1st floor)"
+        ]
+    };
+
     let rawData = [];
     let rooms = new Set();
     let equipments = new Set();
@@ -109,6 +201,14 @@
     let activeDatasets = [];
     
     const colorPalette = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e', '#ff6b81', '#7bed9f'];
+
+    function checkAdminMenus() {
+        const userRole = localStorage.getItem('lab_user_role');
+        if (userRole === 'admin') {
+            document.getElementById('btn-menu-edit').style.display = 'inline-block';
+            document.getElementById('btn-menu-unlock').style.display = 'inline-block';
+        }
+    }
 
     function initDefaultExportDates() {
         const today = new Date();
@@ -123,7 +223,6 @@
         if (!ts) return null;
         let d = new Date(ts);
         if (!isNaN(d.getTime())) return d;
-        // รองรับกรณีรูปแบบ DD/MM/YYYY HH:mm:ss
         const match = String(ts).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
         if (match) {
             return new Date(
@@ -143,7 +242,15 @@
         return "อุปกรณ์อื่นๆ";
     }
 
+    function getRawEquipTemp(row) {
+        if (row.equipTemp !== undefined && row.equipTemp !== null) return row.equipTemp;
+        if (row['Equipments Temp'] !== undefined && row['Equipments Temp'] !== null) return row['Equipments Temp'];
+        if (row.equipmentsTemp !== undefined && row.equipmentsTemp !== null) return row.equipmentsTemp;
+        return '';
+    }
+
     async function loadData() {
+        checkAdminMenus();
         initDefaultExportDates();
         showLoading("กำลังดึงข้อมูลจากฐานข้อมูล...");
         try {
@@ -258,8 +365,7 @@
                             }
                         });
                     } else if (row.equipments.trim() === selectedTarget) {
-                        let rawVal = row.equipTemp || row['Equipments Temp'] || row.equipmentsTemp;
-                        let val = parseFloat(rawVal);
+                        let val = parseFloat(getRawEquipTemp(row));
                         if (!isNaN(val)) {
                             tempTimestamps.add(row.timestamp);
                             let colName = `อุณหภูมิ ${selectedTarget} (°C)`;
@@ -309,8 +415,8 @@
                                 if (parts.length === 2) processGroupEquip(parts[0].trim(), parts[1]);
                             });
                         } else {
-                            let rawVal = row.equipTemp || row['Equipments Temp'] || row.equipmentsTemp;
-                            if (rawVal !== undefined && rawVal !== '') {
+                            let rawVal = getRawEquipTemp(row);
+                            if (rawVal !== '' && rawVal !== '-') {
                                 processGroupEquip(row.equipments.trim(), rawVal);
                             }
                         }
@@ -319,7 +425,7 @@
             });
         }
 
-        currentLabels = Array.from(tempTimestamps).sort((a,b) => new Date(a) - new Date(b));
+        currentLabels = Array.from(tempTimestamps).sort((a,b) => parseTimestamp(a) - parseTimestamp(b));
 
         let colorIdx = 0;
         for (let label in groupedData) {
@@ -417,7 +523,7 @@
         emailInput.style.display = method === 'email' ? 'block' : 'none';
     }
 
-    // ฟังก์ชันใหม่: Export ข้อมูลทั้งหมดในไฟล์เดียวตามช่วงเวลา แยก Sheet ตามชนิดอุปกรณ์
+    // Export Excel ทั้งหมดตามช่วงเวลา: ครบทุกห้อง/ทุกเครื่องมือ + แยก Sheet + แนบ Raw Log ทั้งหมด
     async function exportAllByDateRange() {
         const startVal = document.getElementById('export-all-start').value;
         const endVal = document.getElementById('export-all-end').value;
@@ -442,23 +548,33 @@
             return;
         }
 
-        showLoading("กำลังรวบรวมข้อมูลและแยก Sheet...");
+        showLoading("กำลังรวบรวมข้อมูล แยก Sheet และสร้าง Raw Log...");
 
         try {
-            const sheetOrder = [
+            const coreSheets = [
                 "อุณหภูมิห้อง",
                 "ความชื้นห้อง",
                 "ตู้เย็น 2-8 C",
                 "ตู้เย็น -20 C",
                 "ตู้เย็น -30 C",
-                "ตู้เย็น -70 C",
-                "อุปกรณ์อื่นๆ"
+                "ตู้เย็น -70 C"
             ];
+            const allSheetOrder = [...coreSheets, "อุปกรณ์อื่นๆ"];
 
-            // โครงสร้างเก็บข้อมูลแยกตาม Sheet: { timestamps: Set, cols: Set, map: { ts: { col: val } } }
             const sheetBuckets = {};
-            sheetOrder.forEach(name => {
+            allSheetOrder.forEach(name => {
                 sheetBuckets[name] = { timestamps: new Set(), cols: new Set(), map: {} };
+            });
+
+            // 1. ใส่รายชื่อห้องและเครื่องมือมาตรฐานทั้งหมดจาก LAB_CONFIG รอไว้ล่วงหน้า
+            // เพื่อให้คอลัมน์ครบทุกห้อง/ทุกเครื่อง แม้ช่วงนั้นจะไม่มีการบันทึก
+            Object.keys(LAB_CONFIG).forEach(roomName => {
+                sheetBuckets["อุณหภูมิห้อง"].cols.add(roomName);
+                sheetBuckets["ความชื้นห้อง"].cols.add(roomName);
+                (LAB_CONFIG[roomName] || []).forEach(eqName => {
+                    const cat = getEquipmentCategory(eqName);
+                    sheetBuckets[cat].cols.add(`${roomName}: ${eqName}`);
+                });
             });
 
             const addEntry = (sheetName, ts, colName, value) => {
@@ -469,27 +585,46 @@
                 bucket.map[ts][colName] = value;
             };
 
-            rawData.forEach(row => {
+            // กรองข้อมูลตามช่วงวันที่
+            const filteredRows = rawData.filter(row => {
                 const rowDate = parseTimestamp(row.timestamp);
-                if (!rowDate || rowDate < startDate || rowDate > endDate) return;
+                return rowDate && rowDate >= startDate && rowDate <= endDate;
+            }).sort((a, b) => parseTimestamp(a.timestamp) - parseTimestamp(b.timestamp));
 
+            if (filteredRows.length === 0) {
+                alert("⚠️ ไม่พบข้อมูลในช่วงเวลาที่เลือกครับ");
+                hideLoading();
+                return;
+            }
+
+            const rawLogRows = [
+                ["เวลา (Timestamp)", "ผู้บันทึก", "รอบเวลา (Session)", "ห้อง", "อุณหภูมิห้อง (°C)", "ความชื้นห้อง (%)", "เครื่องมือ", "อุณหภูมิเครื่องมือ (°C)", "หมายเหตุ"]
+            ];
+
+            filteredRows.forEach(row => {
                 const ts = row.timestamp;
                 const roomName = row.room || "ไม่ระบุห้อง";
+                const userName = row.user || row.recorder || row.name || "-";
+                const sessionName = row.session || "-";
+                const remarkText = row.remark || row.action || row.note || "-";
 
-                // 1. อุณหภูมิห้อง
-                if (row.rTemp !== undefined && row.rTemp !== '' && row.rTemp !== '-') {
+                const rTempValid = (row.rTemp !== undefined && row.rTemp !== null && row.rTemp !== '' && row.rTemp !== '-');
+                const rHumValid = (row.rHum !== undefined && row.rHum !== null && row.rHum !== '' && row.rHum !== '-');
+
+                if (rTempValid) {
                     const rTempNum = parseFloat(row.rTemp);
                     if (!isNaN(rTempNum)) addEntry("อุณหภูมิห้อง", ts, roomName, rTempNum);
                 }
 
-                // 2. ความชื้นห้อง
-                if (row.rHum !== undefined && row.rHum !== '' && row.rHum !== '-') {
+                if (rHumValid) {
                     const rHumNum = parseFloat(row.rHum);
                     if (!isNaN(rHumNum)) addEntry("ความชื้นห้อง", ts, roomName, rHumNum);
                 }
 
-                // 3. เครื่องมือ/ตู้เย็น แยกตามชนิด
-                if (row.equipments && row.equipments !== '-' && row.equipments.trim() !== '') {
+                const rawEquipStr = (row.equipments !== undefined && row.equipments !== null && String(row.equipments).trim() !== '') ? String(row.equipments).trim() : "-";
+                const rawEquipTemp = getRawEquipTemp(row);
+
+                if (rawEquipStr !== '-') {
                     const recordEquip = (eqName, eqValStr) => {
                         const val = parseFloat(String(eqValStr).replace('°C', '').trim());
                         if (!isNaN(val)) {
@@ -499,26 +634,52 @@
                         }
                     };
 
-                    if (row.equipments.includes('=')) {
-                        row.equipments.split(',').forEach(item => {
+                    if (rawEquipStr.includes('=')) {
+                        rawEquipStr.split(',').forEach(item => {
                             const parts = item.split('=');
-                            if (parts.length === 2) recordEquip(parts[0].trim(), parts[1]);
+                            if (parts.length === 2) {
+                                const eqName = parts[0].trim();
+                                const eqVal = parts[1].replace('°C', '').trim();
+                                recordEquip(eqName, eqVal);
+                                rawLogRows.push([
+                                    ts, userName, sessionName, roomName,
+                                    rTempValid ? row.rTemp : "-",
+                                    rHumValid ? row.rHum : "-",
+                                    eqName, eqVal || "-", remarkText
+                                ]);
+                            }
                         });
                     } else {
-                        const rawVal = row.equipTemp !== undefined ? row.equipTemp : (row['Equipments Temp'] !== undefined ? row['Equipments Temp'] : row.equipmentsTemp);
-                        if (rawVal !== undefined && rawVal !== '' && rawVal !== '-') {
-                            recordEquip(row.equipments.trim(), rawVal);
+                        if (rawEquipTemp !== '' && rawEquipTemp !== '-') {
+                            recordEquip(rawEquipStr, rawEquipTemp);
                         }
+                        rawLogRows.push([
+                            ts, userName, sessionName, roomName,
+                            rTempValid ? row.rTemp : "-",
+                            rHumValid ? row.rHum : "-",
+                            rawEquipStr,
+                            (rawEquipTemp !== '' ? rawEquipTemp : "-"),
+                            remarkText
+                        ]);
                     }
+                } else {
+                    rawLogRows.push([
+                        ts, userName, sessionName, roomName,
+                        rTempValid ? row.rTemp : "-",
+                        rHumValid ? row.rHum : "-",
+                        "-", "-", remarkText
+                    ]);
                 }
             });
 
             const wb = XLSX.utils.book_new();
             let totalSheetsAdded = 0;
 
-            sheetOrder.forEach(sheetName => {
+            // 2. สร้าง Sheet แยกตามชนิดอุปกรณ์
+            allSheetOrder.forEach(sheetName => {
                 const bucket = sheetBuckets[sheetName];
-                if (bucket.timestamps.size === 0) return;
+                // สำหรับ "อุปกรณ์อื่นๆ" สร้างเฉพาะเมื่อมีข้อมูลจริงเท่านั้น
+                if (sheetName === "อุปกรณ์อื่นๆ" && bucket.timestamps.size === 0) return;
 
                 const sortedTs = Array.from(bucket.timestamps).sort((a, b) => parseTimestamp(a) - parseTimestamp(b));
                 const sortedCols = Array.from(bucket.cols).sort((a, b) => a.localeCompare(b, 'th'));
@@ -534,33 +695,41 @@
                 });
 
                 const ws = XLSX.utils.aoa_to_sheet(ws_data);
-
-                // ปรับความกว้างคอลัมน์อัตโนมัติ
                 ws['!cols'] = [
                     { wch: 22 },
-                    ...sortedCols.map(c => ({ wch: Math.max(c.length + 4, 16) }))
+                    ...sortedCols.map(c => ({ wch: Math.max(c.length + 4, 18) }))
                 ];
 
                 XLSX.utils.book_append_sheet(wb, ws, sheetName);
                 totalSheetsAdded++;
             });
 
-            if (totalSheetsAdded === 0) {
-                alert("⚠️ ไม่พบข้อมูลในช่วงเวลาที่เลือกครับ");
-                hideLoading();
-                return;
-            }
+            // 3. แนบ Sheet "Raw Log ทั้งหมด" ไว้ท้ายไฟล์
+            const wsRaw = XLSX.utils.aoa_to_sheet(rawLogRows);
+            wsRaw['!cols'] = [
+                { wch: 22 }, // Timestamp
+                { wch: 22 }, // ผู้บันทึก
+                { wch: 14 }, // รอบเวลา
+                { wch: 26 }, // ห้อง
+                { wch: 16 }, // อุณหภูมิห้อง
+                { wch: 16 }, // ความชื้นห้อง
+                { wch: 30 }, // เครื่องมือ
+                { wch: 18 }, // อุณหภูมิเครื่องมือ
+                { wch: 35 }  // หมายเหตุ
+            ];
+            XLSX.utils.book_append_sheet(wb, wsRaw, "Raw Log ทั้งหมด");
+            totalSheetsAdded++;
 
             const fileName = `BML_All_Data_${startVal}_to_${endVal}.xlsx`;
             XLSX.writeFile(wb, fileName);
 
             try {
-                await sendLogToBackend(`All_Data (${startVal} ถึง ${endVal})`, "excel_all_sheets", "download", "");
+                await sendLogToBackend(`All_Data (${startVal} ถึง ${endVal})`, "excel_all_sheets_with_raw", "download", "");
             } catch (logErr) {
                 console.error("Log error:", logErr);
             }
 
-            alert(`✅ ส่งออกไฟล์ Excel สำเร็จ! (${totalSheetsAdded} Sheet)`);
+            alert(`✅ ส่งออกไฟล์ Excel สำเร็จ! (${totalSheetsAdded} Sheet รวม Raw Log ทั้งหมด)`);
         } catch (e) {
             alert("❌ เกิดข้อผิดพลาดในการส่งออกข้อมูลทั้งหมด: " + e.message);
         }
