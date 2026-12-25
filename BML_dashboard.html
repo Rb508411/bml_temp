@@ -7,7 +7,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <!-- เพิ่ม ExcelJS สำหรับสร้างไฟล์ Excel ระดับ QM (จัดสี, สูตร, หัวตาราง, ฝังกราฟในแต่ละ Sheet) -->
+    <!-- ExcelJS สำหรับสร้างไฟล์ Excel ระดับ QM (จัดสี, สูตร, หัวตาราง, ฝังกราฟในแต่ละ Sheet) -->
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <style>
         body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f0f4f8; color: #00338D; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
@@ -39,7 +39,20 @@
         .menu-btn-edit { background-color: #e74c3c; } .menu-btn-edit:hover { background-color: #c0392b; transform: translateY(-2px); }
         .menu-btn-unlock { background-color: #8e44ad; } .menu-btn-unlock:hover { background-color: #732d91; transform: translateY(-2px); }
 
-        .controls, .export-controls { display: flex; gap: 12px; flex-wrap: wrap; background-color: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 18px; align-items: center; }
+        .controls {
+            display: flex; flex-direction: column; gap: 12px;
+            background-color: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 18px;
+        }
+        .controls-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .preset-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .btn-preset {
+            background-color: #fff; color: #00338D; border: 1px solid #00338D;
+            padding: 6px 12px; border-radius: 5px; font-size: 0.85rem; font-weight: bold;
+            cursor: pointer; transition: 0.2s; font-family: inherit;
+        }
+        .btn-preset:hover, .btn-preset.active { background-color: #00338D; color: #fff; }
+
+        .export-controls { display: flex; gap: 12px; flex-wrap: wrap; background-color: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 18px; align-items: center; }
         .export-all-controls {
             display: flex; flex-direction: column; gap: 12px;
             background: linear-gradient(135deg, #eaf2f8, #f4f7fb);
@@ -61,6 +74,7 @@
         .data-table th { background-color: #00338D; color: white; padding: 10px 8px; border: 1px solid #bdc3c7; }
         .data-table td { padding: 8px 6px; border: 1px solid #bdc3c7; }
         .data-table tr:nth-child(even) { background-color: #f8fafc; }
+        .empty-notice { text-align: center; padding: 24px; background-color: #fef9e7; border: 1px dashed #f39c12; border-radius: 8px; color: #b7791f; font-weight: bold; margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -90,18 +104,33 @@
         </div>
     </div>
 
-    <!-- ตัวกรองกราฟ -->
+    <!-- ตัวกรองกราฟ + เลือกช่วงเวลาแสดงผล Dashboard -->
     <div class="controls">
-        <select id="viewType" onchange="updateSubFilter()">
-            <option value="room_temp">🌡️ ดูอุณหภูมิห้อง (รายห้อง)</option>
-            <option value="room_hum">💧 ดูความชื้นห้อง (รายห้อง)</option>
-            <option value="equip">🔬 ดูอุณหภูมิเครื่องมือ (รายรุ่น)</option>
-            <option value="group" style="font-weight:bold; color:#d35400;">📁 ดูแบบกลุ่ม (เปรียบเทียบหลายเครื่อง - รวมรอบเช้า/บ่าย)</option>
-        </select>
-        
-        <select id="subFilter" onchange="renderChart()">
-            <option value="">-- กรุณารอโหลดข้อมูล --</option>
-        </select>
+        <div class="controls-row">
+            <select id="viewType" onchange="updateSubFilter()">
+                <option value="room_temp">🌡️ ดูอุณหภูมิห้อง (รายห้อง)</option>
+                <option value="room_hum">💧 ดูความชื้นห้อง (รายห้อง)</option>
+                <option value="equip">🔬 ดูอุณหภูมิเครื่องมือ (รายรุ่น)</option>
+                <option value="group" style="font-weight:bold; color:#d35400;">📁 ดูแบบกลุ่ม (เปรียบเทียบหลายเครื่อง - รวมรอบเช้า/บ่าย)</option>
+            </select>
+            
+            <select id="subFilter" onchange="renderChart()">
+                <option value="">-- กรุณารอโหลดข้อมูล --</option>
+            </select>
+        </div>
+
+        <div class="controls-row" style="border-top: 1px solid #d5dbdb; padding-top: 10px;">
+            <label for="dash-start-date" style="font-weight:bold; color:#2c3e50;">📅 ช่วงเวลาแสดงผล:</label>
+            <input type="date" id="dash-start-date" onchange="onManualDashDateChange()">
+            <label for="dash-end-date" style="font-weight:bold; color:#2c3e50;">ถึง:</label>
+            <input type="date" id="dash-end-date" onchange="onManualDashDateChange()">
+            <div class="preset-group">
+                <button type="button" class="btn-preset" data-preset="7d" onclick="setDashPreset('7d')">7 วัน</button>
+                <button type="button" class="btn-preset active" data-preset="1m" onclick="setDashPreset('1m')">1 เดือน</button>
+                <button type="button" class="btn-preset" data-preset="3m" onclick="setDashPreset('3m')">3 เดือน</button>
+                <button type="button" class="btn-preset" data-preset="all" onclick="setDashPreset('all')">ทั้งหมด</button>
+            </div>
+        </div>
     </div>
 
     <!-- ส่งออกเฉพาะกราฟ/ตารางที่เลือกดู -->
@@ -244,30 +273,12 @@
         }
     }
 
-    function initDefaultExportDates() {
-        const today = new Date();
-        const formatYMD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const oneMonthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
-        
-        document.getElementById('export-all-end').value = formatYMD(today);
-        document.getElementById('export-all-start').value = formatYMD(oneMonthAgo);
-    }
-
-    function parseTimestamp(ts) {
-        if (!ts) return null;
-        if (ts instanceof Date && !isNaN(ts.getTime())) return ts;
-        const str = String(ts).trim();
-        // รองรับรูปแบบ DD/MM/YYYY HH:mm:ss ก่อน เพื่อไม่ให้ตีความผิดเป็น MM/DD/YYYY
-        const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\s,]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
-        if (dmyMatch) {
-            const p1 = parseInt(dmyMatch[1]), p2 = parseInt(dmyMatch[2]), yr = parseInt(dmyMatch[3]);
-            // ถ้าตัวแรก > 12 แน่นอนว่าเป็นวัน/เดือน/ปี, หรือใช้มาตรฐานไทย DD/MM/YYYY
-            const day = p1 > 12 ? p1 : (p2 > 12 ? p2 : p1);
-            const month = p1 > 12 ? p2 : (p2 > 12 ? p1 : p2);
-            return new Date(yr, month - 1, day, parseInt(dmyMatch[4] || 0), parseInt(dmyMatch[5] || 0), parseInt(dmyMatch[6] || 0));
-        }
-        const d = new Date(str);
-        return isNaN(d.getTime()) ? null : d;
+    // คำนวณย้อนหลัง N เดือนอย่างแม่นยำ (ไม่ล้นข้ามเดือนเมื่อตรงวันที่ 31)
+    function subtractMonths(baseDate, months) {
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth() - months, 1);
+        const lastDayOfTargetMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        d.setDate(Math.min(baseDate.getDate(), lastDayOfTargetMonth));
+        return d;
     }
 
     function formatDateYMD(d) {
@@ -279,8 +290,72 @@
     }
 
     function formatYMDtoDMY(ymd) {
+        if (!ymd) return "";
         const [y, m, d] = ymd.split('-');
         return `${d}/${m}/${y}`;
+    }
+
+    function initDefaultDates() {
+        const today = new Date();
+        const oneMonthAgo = subtractMonths(today, 1);
+        const todayStr = formatDateYMD(today);
+        const oneMonthAgoStr = formatDateYMD(oneMonthAgo);
+
+        // ตั้งค่าเริ่มต้น 1 เดือนย้อนหลัง ทั้งฝั่ง Dashboard และฝั่ง Export ครบชุด
+        document.getElementById('dash-start-date').value = oneMonthAgoStr;
+        document.getElementById('dash-end-date').value = todayStr;
+        document.getElementById('export-all-start').value = oneMonthAgoStr;
+        document.getElementById('export-all-end').value = todayStr;
+    }
+
+    function updatePresetActiveButton(activeKey) {
+        document.querySelectorAll('.btn-preset').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.preset === activeKey);
+        });
+    }
+
+    function setDashPreset(preset) {
+        const today = new Date();
+        const startInput = document.getElementById('dash-start-date');
+        const endInput = document.getElementById('dash-end-date');
+
+        if (preset === 'all') {
+            startInput.value = '';
+            endInput.value = '';
+        } else if (preset === '7d') {
+            const past7 = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
+            startInput.value = formatDateYMD(past7);
+            endInput.value = formatDateYMD(today);
+        } else if (preset === '1m') {
+            startInput.value = formatDateYMD(subtractMonths(today, 1));
+            endInput.value = formatDateYMD(today);
+        } else if (preset === '3m') {
+            startInput.value = formatDateYMD(subtractMonths(today, 3));
+            endInput.value = formatDateYMD(today);
+        }
+
+        updatePresetActiveButton(preset);
+        renderChart();
+    }
+
+    function onManualDashDateChange() {
+        updatePresetActiveButton(null);
+        renderChart();
+    }
+
+    function parseTimestamp(ts) {
+        if (!ts) return null;
+        if (ts instanceof Date && !isNaN(ts.getTime())) return ts;
+        const str = String(ts).trim();
+        const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\s,]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+        if (dmyMatch) {
+            const p1 = parseInt(dmyMatch[1]), p2 = parseInt(dmyMatch[2]), yr = parseInt(dmyMatch[3]);
+            const day = p1 > 12 ? p1 : (p2 > 12 ? p2 : p1);
+            const month = p1 > 12 ? p2 : (p2 > 12 ? p1 : p2);
+            return new Date(yr, month - 1, day, parseInt(dmyMatch[4] || 0), parseInt(dmyMatch[5] || 0), parseInt(dmyMatch[6] || 0));
+        }
+        const d = new Date(str);
+        return isNaN(d.getTime()) ? null : d;
     }
 
     function getSessionInfo(row, dateObj) {
@@ -338,7 +413,7 @@
 
     async function loadData() {
         checkAdminMenus();
-        initDefaultExportDates();
+        initDefaultDates();
         showLoading("⏳ กำลังดึงข้อมูลจากฐานข้อมูล...");
         try {
             const res = await fetch(`${SCRIPT_URL}?action=getDashboardData`);
@@ -395,17 +470,39 @@
         if (options.length > 0) renderChart();
     }
 
+    function getDashDateBounds() {
+        const startVal = document.getElementById('dash-start-date').value;
+        const endVal = document.getElementById('dash-end-date').value;
+        let startDate = null;
+        let endDate = null;
+
+        if (startVal) {
+            const [sy, sm, sd] = startVal.split('-').map(Number);
+            startDate = new Date(sy, sm - 1, sd, 0, 0, 0, 0);
+        }
+        if (endVal) {
+            const [ey, em, ed] = endVal.split('-').map(Number);
+            endDate = new Date(ey, em - 1, ed, 23, 59, 59, 999);
+        }
+        return { startVal, endVal, startDate, endDate };
+    }
+
     function renderChart() {
         const viewType = document.getElementById('viewType').value;
         const selectedTarget = document.getElementById('subFilter').value;
         if (!selectedTarget) return;
 
+        const { startVal, endVal, startDate, endDate } = getDashDateBounds();
+        if (startDate && endDate && startDate > endDate) {
+            alert("❌ วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุดครับ");
+            return;
+        }
+
         currentLabels = [];
         activeDatasets = [];
         
-        // เก็บ key สำหรับเรียงลำดับ -> label ที่แสดงผล (รองรับการรวมรอบเช้า/บ่ายในทุกมุมมอง)
-        let slotMap = {}; // slotKey -> { sortVal, label }
-        let groupedData = {}; // seriesName -> { slotKey: value }
+        let slotMap = {};
+        let groupedData = {};
 
         let globalLimits = null;
         let lowerTarget = selectedTarget.toLowerCase();
@@ -417,9 +514,7 @@
         else if (lowerTarget.includes("-30")) globalLimits = { min: -40, max: -20 };
         else if (lowerTarget.includes("ตู้เย็น")) globalLimits = { min: 2, max: 8 };
 
-        const registerSlot = (row) => {
-            const d = parseTimestamp(row.timestamp);
-            if (!d) return null;
+        const registerSlot = (row, d) => {
             const sess = getSessionInfo(row, d);
             const ymd = formatDateYMD(d);
             const key = `${ymd}_${sess.order}`;
@@ -432,16 +527,23 @@
             return key;
         };
 
-        // เรียงข้อมูลเก่าไปใหม่ก่อน เพื่อให้ถ้ามีการบันทึกซ้ำในรอบเดียวกัน ค่าล่าสุดจะเป็นตัวที่แสดง
-        const sortedRaw = [...rawData].sort((a, b) => (parseTimestamp(a.timestamp) || 0) - (parseTimestamp(b.timestamp) || 0));
+        // กรองข้อมูลตามช่วงวันที่ของ Dashboard และเรียงจากเก่าไปใหม่
+        const filteredRaw = rawData
+            .map(row => ({ row, dateObj: parseTimestamp(row.timestamp) }))
+            .filter(item => {
+                if (!item.dateObj) return false;
+                if (startDate && item.dateObj < startDate) return false;
+                if (endDate && item.dateObj > endDate) return false;
+                return true;
+            })
+            .sort((a, b) => a.dateObj - b.dateObj);
 
         if (viewType === 'room_temp') {
-            sortedRaw.forEach(row => {
+            filteredRaw.forEach(({ row, dateObj }) => {
                 if (row.room === selectedTarget && row.rTemp !== undefined && row.rTemp !== '' && row.rTemp !== '-') {
                     const val = parseFloat(row.rTemp);
                     if (!isNaN(val)) {
-                        const key = registerSlot(row);
-                        if (!key) return;
+                        const key = registerSlot(row, dateObj);
                         if (!groupedData['อุณหภูมิห้อง (°C)']) groupedData['อุณหภูมิห้อง (°C)'] = {};
                         groupedData['อุณหภูมิห้อง (°C)'][key] = val;
                     }
@@ -449,12 +551,11 @@
             });
         } 
         else if (viewType === 'room_hum') {
-            sortedRaw.forEach(row => {
+            filteredRaw.forEach(({ row, dateObj }) => {
                 if (row.room === selectedTarget && row.rHum !== undefined && row.rHum !== '' && row.rHum !== '-') {
                     const val = parseFloat(row.rHum);
                     if (!isNaN(val)) {
-                        const key = registerSlot(row);
-                        if (!key) return;
+                        const key = registerSlot(row, dateObj);
                         if (!groupedData['ความชื้น (%)']) groupedData['ความชื้น (%)'] = {};
                         groupedData['ความชื้น (%)'][key] = val;
                     }
@@ -462,7 +563,7 @@
             });
         }
         else if (viewType === 'equip') {
-            sortedRaw.forEach(row => {
+            filteredRaw.forEach(({ row, dateObj }) => {
                 if (row.equipments && row.equipments !== '-') {
                     if (row.equipments.includes('=')) {
                         let items = row.equipments.split(',');
@@ -471,8 +572,7 @@
                             if (parts.length === 2 && parts[0].trim() === selectedTarget) {
                                 let val = parseFloat(parts[1].replace('°C', '').trim());
                                 if (!isNaN(val)) {
-                                    const key = registerSlot(row);
-                                    if (!key) return;
+                                    const key = registerSlot(row, dateObj);
                                     let colName = `อุณหภูมิ ${selectedTarget} (°C)`;
                                     if (!groupedData[colName]) groupedData[colName] = {};
                                     groupedData[colName][key] = val;
@@ -482,8 +582,7 @@
                     } else if (row.equipments.trim() === selectedTarget) {
                         let val = parseFloat(getRawEquipTemp(row));
                         if (!isNaN(val)) {
-                            const key = registerSlot(row);
-                            if (!key) return;
+                            const key = registerSlot(row, dateObj);
                             let colName = `อุณหภูมิ ${selectedTarget} (°C)`;
                             if (!groupedData[colName]) groupedData[colName] = {};
                             groupedData[colName][key] = val;
@@ -493,13 +592,12 @@
             });
         } 
         else if (viewType === 'group') {
-            sortedRaw.forEach(row => {
+            filteredRaw.forEach(({ row, dateObj }) => {
                 if (selectedTarget === "อุณหภูมิห้องทั้งหมด") {
                     if (row.rTemp !== undefined && row.rTemp !== '' && row.rTemp !== '-') {
                         const val = parseFloat(row.rTemp);
                         if (!isNaN(val)) {
-                            const key = registerSlot(row);
-                            if (!key) return;
+                            const key = registerSlot(row, dateObj);
                             if (!groupedData[row.room]) groupedData[row.room] = {};
                             groupedData[row.room][key] = val;
                         }
@@ -509,8 +607,7 @@
                     if (row.rHum !== undefined && row.rHum !== '' && row.rHum !== '-') {
                         const val = parseFloat(row.rHum);
                         if (!isNaN(val)) {
-                            const key = registerSlot(row);
-                            if (!key) return;
+                            const key = registerSlot(row, dateObj);
                             if (!groupedData[row.room]) groupedData[row.room] = {};
                             groupedData[row.room][key] = val;
                         }
@@ -528,8 +625,7 @@
                             else if (selectedTarget === "ตู้เย็น -70 °C" && eqName.includes("-70")) isMatch = true;
 
                             if (isMatch && !isNaN(val)) {
-                                const key = registerSlot(row);
-                                if (!key) return;
+                                const key = registerSlot(row, dateObj);
                                 let colName = `${row.room}: ${eqName}`;
                                 if (!groupedData[colName]) groupedData[colName] = {};
                                 groupedData[colName][key] = val;
@@ -575,29 +671,31 @@
             colorIdx++;
         }
 
-        let limitsToAdd = [];
-        if (globalLimits) {
-            limitsToAdd.push({ label: `Upper Limit (${globalLimits.max})`, val: globalLimits.max, color: '#EE2737' });
-            limitsToAdd.push({ label: `Lower Limit (${globalLimits.min})`, val: globalLimits.min, color: '#00338D' });
+        if (currentLabels.length > 0 && globalLimits) {
+            [
+                { label: `Upper Limit (${globalLimits.max})`, val: globalLimits.max, color: '#EE2737' },
+                { label: `Lower Limit (${globalLimits.min})`, val: globalLimits.min, color: '#00338D' }
+            ].forEach(limit => {
+                activeDatasets.push({
+                    label: limit.label,
+                    data: currentLabels.map(() => limit.val),
+                    borderColor: limit.color,
+                    borderWidth: 2,
+                    borderDash: [6, 4],
+                    pointRadius: 0,     
+                    fill: false,
+                    isLimitLine: true   
+                });
+            });
         }
 
-        limitsToAdd.forEach(limit => {
-            let limitDataArray = currentLabels.map(() => limit.val);
-            activeDatasets.push({
-                label: limit.label,
-                data: limitDataArray,
-                borderColor: limit.color,
-                borderWidth: 2,
-                borderDash: [6, 4],
-                pointRadius: 0,     
-                fill: false,
-                isLimitLine: true   
-            });
-        });
+        const rangeLabel = (startVal && endVal)
+            ? ` (${formatYMDtoDMY(startVal)} ถึง ${formatYMDtoDMY(endVal)})`
+            : (startVal ? ` (ตั้งแต่ ${formatYMDtoDMY(startVal)})` : (endVal ? ` (ถึง ${formatYMDtoDMY(endVal)})` : " (ข้อมูลทั้งหมด)"));
 
         drawChart();
         renderDataTable();
-        document.getElementById('report-title').innerText = `รายงานผล: ${selectedTarget}`;
+        document.getElementById('report-title').innerText = `รายงานผล: ${selectedTarget}${rangeLabel}`;
     }
 
     function drawChart() {
@@ -617,7 +715,14 @@
     }
 
     function renderDataTable() {
+        const container = document.getElementById('data-table-container');
         let dataDatasets = activeDatasets.filter(ds => !ds.isLimitLine);
+
+        if (currentLabels.length === 0 || dataDatasets.length === 0) {
+            container.innerHTML = '<div class="empty-notice">⚠️ ไม่พบข้อมูลในช่วงเวลาที่เลือก กรุณาขยายช่วงวันที่หรือกดปุ่ม "ทั้งหมด"</div>';
+            return;
+        }
+
         let tableHTML = '<table class="data-table"><tr><th>วันที่ / รอบเวลา</th>';
         
         dataDatasets.forEach(ds => { tableHTML += `<th>${ds.label}</th>`; });
@@ -643,7 +748,7 @@
             tableHTML += '</tr>';
         }
         tableHTML += '</table>';
-        document.getElementById('data-table-container').innerHTML = tableHTML;
+        container.innerHTML = tableHTML;
     }
 
     function toggleEmail() {
@@ -668,7 +773,6 @@
 
         cols.forEach(colName => {
             const values = slotKeys.map(k => (bucketMap[k] && bucketMap[k][colName] !== undefined) ? bucketMap[k][colName] : null);
-            // ใส่เฉพาะเส้นที่มีข้อมูลอย่างน้อย 1 จุด เพื่อไม่ให้ Legend รก
             if (values.every(v => v === null)) return;
 
             const c = colorPalette[colorIdx % colorPalette.length];
@@ -810,8 +914,6 @@
         }
 
         showLoading("⏳ กำลังสร้างรายงาน QM / Auditor (รวมรอบเช้า-บ่าย + วาดกราฟทุก Sheet)...");
-
-        // ให้ UI อัปเดตข้อความ Loading ก่อนเริ่มประมวลผลหนัก
         await new Promise(resolve => setTimeout(resolve, 60));
 
         try {
@@ -825,13 +927,11 @@
             ];
             const allSheetOrder = [...coreSheets, "อุปกรณ์อื่นๆ"];
 
-            // โครงสร้างแต่ละ Sheet: slots = { slotKey: { dateDMY, sessionLabel, shortLabel, order } }, cols = Set, map = { slotKey: { colName: val } }
             const sheetBuckets = {};
             allSheetOrder.forEach(name => {
                 sheetBuckets[name] = { slots: {}, cols: new Set(), map: {} };
             });
 
-            // ใส่รายชื่อห้องและเครื่องมือมาตรฐานทั้งหมดจาก LAB_CONFIG รอไว้ล่วงหน้า
             Object.keys(LAB_CONFIG).forEach(roomName => {
                 sheetBuckets["อุณหภูมิห้อง"].cols.add(roomName);
                 sheetBuckets["ความชื้นห้อง"].cols.add(roomName);
@@ -945,7 +1045,6 @@
                 }
             });
 
-            // เริ่มสร้าง Workbook ด้วย ExcelJS
             const wb = new ExcelJS.Workbook();
             wb.creator = currentUser;
             wb.created = new Date();
@@ -961,7 +1060,6 @@
 
             let totalSheetsAdded = 0;
 
-            // 1. สร้าง Sheet สำหรับแต่ละหมวดอุปกรณ์ (พร้อม Header สวยๆ + กราฟ + ตารางรวมรอบเช้า/บ่าย + สูตรสรุป + ช่องเซ็น QM)
             allSheetOrder.forEach(sheetName => {
                 const bucket = sheetBuckets[sheetName];
                 const slotKeys = Object.keys(bucket.slots).sort();
@@ -970,14 +1068,13 @@
 
                 const meta = SHEET_META[sheetName] || { title: sheetName, min: null, max: null, unit: "°C" };
                 const sortedCols = Array.from(bucket.cols).sort((a, b) => a.localeCompare(b, 'th'));
-                const totalCols = Math.max(sortedCols.length + 2, 6); // อย่างน้อย 6 คอลัมน์เพื่อความสวยงามของ Header
+                const totalCols = Math.max(sortedCols.length + 2, 6);
 
                 const ws = wb.addWorksheet(sheetName, {
                     views: [{ showGridLines: true }],
                     pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
                 });
 
-                // --- แถว 1: Title Banner สีน้ำเงินเข้ม N Health ---
                 ws.mergeCells(1, 1, 1, totalCols);
                 const titleCell = ws.getCell(1, 1);
                 titleCell.value = `N HEALTH MOLECULAR LABORATORY (BML) — ${meta.title}`;
@@ -986,7 +1083,6 @@
                 titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
                 ws.getRow(1).height = 30;
 
-                // --- แถว 2: Metadata + Acceptance Criteria ---
                 ws.mergeCells(2, 1, 2, totalCols);
                 const criteriaStr = (meta.min !== null && meta.max !== null) ? `${meta.min} ถึง ${meta.max} ${meta.unit}` : 'ไม่กำหนดช่วงมาตรฐาน';
                 const subCell = ws.getCell(2, 1);
@@ -996,7 +1092,6 @@
                 subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
                 ws.getRow(2).height = 22;
 
-                // --- แถว 3: คำอธิบายสีสำหรับ QM / Auditor ---
                 ws.mergeCells(3, 1, 3, totalCols);
                 const legendCell = ws.getCell(3, 1);
                 legendCell.value = `คำอธิบายสี:  [พื้นสีชมพู / ตัวอักษรสีแดง] = สูงกว่าเกณฑ์มาตรฐาน    |    [พื้นสีฟ้า / ตัวอักษรสีน้ำเงิน] = ต่ำกว่าเกณฑ์มาตรฐาน    |    [-] = ไม่มีการบันทึกในรอบนั้น`;
@@ -1005,7 +1100,6 @@
                 legendCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
                 ws.getRow(3).height = 18;
 
-                // --- วาดและฝังกราฟ Chart.js ลงใน Sheet (ถ้ามีข้อมูล) ---
                 let tableHeaderRowIdx = 5;
                 if (slotKeys.length > 0) {
                     const chartLabels = slotKeys.map(k => bucket.slots[k].shortLabel);
@@ -1020,7 +1114,6 @@
 
                     if (chartPng) {
                         const imgId = wb.addImage({ base64: chartPng, extension: 'png' });
-                        // วางกราฟตั้งแต่ Row 5 ถึง Row 23 (ความสูง 360px)
                         ws.addImage(imgId, {
                             tl: { col: 0, row: 4 },
                             ext: { width: 920, height: 360 }
@@ -1033,19 +1126,17 @@
                     }
                 }
 
-                // --- แถวหัวตารางข้อมูล ---
                 const headers = ["วันที่ (Date)", "รอบเวลา (Session)", ...sortedCols];
                 const headerRow = ws.getRow(tableHeaderRowIdx);
                 headerRow.values = headers;
                 headerRow.height = 34;
-                headerRow.eachCell((cell, colNumber) => {
+                headerRow.eachCell((cell) => {
                     cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00338D' } };
                     cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
                     cell.border = thinBorder;
                 });
 
-                // --- เติมข้อมูลทีละแถว (1 แถว = 1 วันที่ + 1 รอบเช้าหรือบ่าย) ---
                 const dataStartRow = tableHeaderRowIdx + 1;
                 let currentRowIdx = dataStartRow;
 
@@ -1071,8 +1162,7 @@
                         excelRow.values = rowVals;
                         excelRow.height = 21;
 
-                        const isEven = (idx % 2 === 1);
-                        const defaultRowBg = isEven ? 'FFF4F7FB' : 'FFFFFFFF';
+                        const defaultRowBg = (idx % 2 === 1) ? 'FFF4F7FB' : 'FFFFFFFF';
 
                         excelRow.eachCell((cell, colNumber) => {
                             cell.font = { name: 'Sarabun', size: 10, color: { argb: 'FF1E293B' } };
@@ -1083,7 +1173,6 @@
                             if (colNumber === 1) {
                                 cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF0F172A' } };
                             } else if (colNumber === 2) {
-                                // แยกสีรอบเช้า (เขียวอ่อน) / รอบบ่าย (ม่วงอ่อน)
                                 if (slot.order === 1) {
                                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAF9F0' } };
                                     cell.font = { name: 'Sarabun', size: 9.5, bold: true, color: { argb: 'FF1E8449' } };
@@ -1113,7 +1202,6 @@
 
                     const dataEndRow = currentRowIdx - 1;
 
-                    // --- แถวสรุปสถิติท้ายตาราง (Min / Max / Mean / Out of Spec) ---
                     const summaryDefs = [
                         { label: "ค่าต่ำสุด (Min)", type: "MIN", bg: "FFF1F5F9" },
                         { label: "ค่าสูงสุด (Max)", type: "MAX", bg: "FFF1F5F9" },
@@ -1180,7 +1268,6 @@
                     });
                 }
 
-                // --- ช่องลงนามสำหรับ QM / Auditor ท้าย Sheet ---
                 const signRow1 = currentRowIdx + 1;
                 ws.mergeCells(signRow1, 1, signRow1, totalCols);
                 const sCell1 = ws.getCell(signRow1, 1);
@@ -1195,7 +1282,6 @@
                 sCell2.font = { name: 'Sarabun', size: 10, color: { argb: 'FF334155' } };
                 ws.getRow(signRow2).height = 24;
 
-                // กำหนดความกว้างคอลัมน์
                 ws.getColumn(1).width = 14;
                 ws.getColumn(2).width = 24;
                 sortedCols.forEach((c, idx) => {
@@ -1205,7 +1291,7 @@
                 totalSheetsAdded++;
             });
 
-            // 2. สร้าง Sheet "Raw Log ทั้งหมด" ท้ายไฟล์สำหรับ Audit Trail
+            // Sheet "Raw Log ทั้งหมด" ท้ายไฟล์สำหรับ Audit Trail
             const wsRaw = wb.addWorksheet("Raw Log ทั้งหมด", {
                 views: [{ state: 'frozen', ySplit: 4, showGridLines: true }],
                 pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
@@ -1288,7 +1374,6 @@
             rawColWidths.forEach((w, i) => { wsRaw.getColumn(i + 1).width = w; });
             totalSheetsAdded++;
 
-            // 3. เขียนไฟล์และส่งออก (ดาวน์โหลด หรือ ส่งผ่านอีเมล)
             const buffer = await wb.xlsx.writeBuffer();
             const fileName = `BML_QM_Report_${startVal}_to_${endVal}.xlsx`;
             const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -1336,19 +1421,28 @@
         const email = document.getElementById('export-email').value;
         const target = document.getElementById('subFilter').value;
 
+        if (currentLabels.length === 0) {
+            alert("⚠️ ไม่มีข้อมูลในช่วงเวลาที่เลือกสำหรับส่งออกครับ");
+            return;
+        }
+
         if (method === 'email' && !email) {
             alert("กรุณาระบุอีเมลปลายทางที่ต้องการให้ระบบส่งไฟล์ไปครับ");
             return;
         }
+
+        const { startVal, endVal } = getDashDateBounds();
+        const dateSuffix = (startVal && endVal) ? `_${startVal}_to_${endVal}` : "";
 
         showLoading("⏳ กำลังสร้างไฟล์และบันทึกประวัติ...");
         try {
             if (format === 'pdf') {
                 document.getElementById('report-title').style.display = 'block';
                 const element = document.getElementById('export-content');
+                const fileName = `Report_${target}${dateSuffix}.pdf`;
                 const opt = {
                     margin: 0.5,
-                    filename: `Report_${target}.pdf`,
+                    filename: fileName,
                     image: { type: 'jpeg', quality: 0.98 },
                     html2canvas: { scale: 2 },
                     jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } 
@@ -1356,11 +1450,11 @@
 
                 if (method === 'download') {
                     await html2pdf().set(opt).from(element).save();
-                    await sendLogToBackend(target, format, method, "");
+                    await sendLogToBackend(`${target}${dateSuffix}`, format, method, "");
                 } else {
                     const pdfBase64 = await html2pdf().set(opt).from(element).outputPdf('datauristring');
                     const b64Data = pdfBase64.split(',')[1];
-                    await sendLogToBackend(target, format, method, email, b64Data, "application/pdf", `Report_${target}.pdf`);
+                    await sendLogToBackend(`${target}${dateSuffix}`, format, method, email, b64Data, "application/pdf", fileName);
                 }
                 document.getElementById('report-title').style.display = 'none';
 
@@ -1381,13 +1475,14 @@
                 var ws = XLSX.utils.aoa_to_sheet(ws_data);
                 var wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, "Data");
+                const fileName = `Report_${target}${dateSuffix}.xlsx`;
 
                 if (method === 'download') {
-                    XLSX.writeFile(wb, `Report_${target}.xlsx`);
-                    await sendLogToBackend(target, format, method, "");
+                    XLSX.writeFile(wb, fileName);
+                    await sendLogToBackend(`${target}${dateSuffix}`, format, method, "");
                 } else {
                     const excelBase64 = XLSX.write(wb, {type: 'base64', bookType: 'xlsx'});
-                    await sendLogToBackend(target, format, method, email, excelBase64, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", `Report_${target}.xlsx`);
+                    await sendLogToBackend(`${target}${dateSuffix}`, format, method, email, excelBase64, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
                 }
             }
             alert("✅ ดำเนินการส่งออกข้อมูลเรียบร้อยแล้วครับ");
