@@ -7,9 +7,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- เพิ่ม ExcelJS สำหรับสร้างไฟล์ Excel ระดับ QM (จัดสี, สูตร, หัวตาราง, ฝังกราฟในแต่ละ Sheet) -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <style>
         body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f0f4f8; color: #00338D; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-        .container { width: 100%; max-width: 900px; background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.1); margin-bottom: 20px; box-sizing: border-box; }
+        .container { width: 100%; max-width: 960px; background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.1); margin-bottom: 20px; box-sizing: border-box; }
         
         /* Header Style แบบเดียวกับ TempBML.html */
         .header {
@@ -24,7 +26,7 @@
         /* Menu Links Style แบบเดียวกับ TempBML.html */
         .menu-bar {
             display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
-            background-color: #f8f9fa; padding: 10px; border-radius: 8px; border-left: 4px solid #00338D; flex-wrap: wrap; gap: 10px;
+            background-color: #f8f9fa; padding: 10px 12px; border-radius: 8px; border-left: 4px solid #00338D; flex-wrap: wrap; gap: 10px;
         }
         .menu-link-btn {
             color: white !important; padding: 10px 15px; border-radius: 6px; text-decoration: none;
@@ -37,22 +39,28 @@
         .menu-btn-edit { background-color: #e74c3c; } .menu-btn-edit:hover { background-color: #c0392b; transform: translateY(-2px); }
         .menu-btn-unlock { background-color: #8e44ad; } .menu-btn-unlock:hover { background-color: #732d91; transform: translateY(-2px); }
 
-        .controls, .export-controls { display: flex; gap: 15px; flex-wrap: wrap; background-color: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px; align-items: center; }
-        .export-all-controls { display: flex; gap: 12px; flex-wrap: wrap; background-color: #eaf2f8; border-left: 4px solid #00338D; padding: 15px; border-radius: 8px; margin-bottom: 20px; align-items: center; }
+        .controls, .export-controls { display: flex; gap: 12px; flex-wrap: wrap; background-color: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 18px; align-items: center; }
+        .export-all-controls {
+            display: flex; flex-direction: column; gap: 12px;
+            background: linear-gradient(135deg, #eaf2f8, #f4f7fb);
+            border: 1px solid #bcd4e6; border-left: 5px solid #00338D;
+            padding: 16px; border-radius: 8px; margin-bottom: 20px;
+        }
+        .export-all-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
         
-        select, input[type="email"], input[type="date"] { padding: 10px; border-radius: 5px; border: 1px solid #bdc3c7; font-size: 1rem; flex: 1; min-width: 140px; font-family: inherit; }
-        .btn-export { background-color: #27ae60; color: white; border: none; padding: 10px 20px; font-size: 1rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.3s; }
+        select, input[type="email"], input[type="date"] { padding: 10px; border-radius: 5px; border: 1px solid #bdc3c7; font-size: 0.95rem; flex: 1; min-width: 140px; font-family: inherit; background: #fff; }
+        .btn-export { background-color: #27ae60; color: white; border: none; padding: 10px 20px; font-size: 0.95rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.3s; }
         .btn-export:hover { background-color: #219150; }
-        .btn-export-all { background-color: #00338D; color: white; border: none; padding: 10px 20px; font-size: 1rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.3s; }
-        .btn-export-all:hover { background-color: #001f5c; }
+        .btn-export-all { background-color: #00338D; color: white; border: none; padding: 11px 22px; font-size: 0.95rem; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.3s; box-shadow: 0 2px 6px rgba(0,51,141,0.25); }
+        .btn-export-all:hover { background-color: #001f5c; transform: translateY(-1px); }
         
         .chart-container { position: relative; height: 65vh; width: 100%; margin-bottom: 20px; }
-        #loading { text-align: center; color: #e67e22; font-weight: bold; font-size: 1.2rem; display: none; margin: 20px 0; }
+        #loading { text-align: center; color: #00338D; background-color: #eaf2f8; border: 1px solid #aed6f1; border-radius: 6px; padding: 12px; font-weight: bold; font-size: 1.05rem; display: none; margin: 15px 0; }
         
-        .data-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; text-align: center; color: #2c3e50; }
-        .data-table th { background-color: #34495e; color: white; padding: 10px; border: 1px solid #bdc3c7; }
-        .data-table td { padding: 8px; border: 1px solid #bdc3c7; }
-        .data-table tr:nth-child(even) { background-color: #f9f9f9; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.88rem; text-align: center; color: #2c3e50; }
+        .data-table th { background-color: #00338D; color: white; padding: 10px 8px; border: 1px solid #bdc3c7; }
+        .data-table td { padding: 8px 6px; border: 1px solid #bdc3c7; }
+        .data-table tr:nth-child(even) { background-color: #f8fafc; }
     </style>
 </head>
 <body>
@@ -88,7 +96,7 @@
             <option value="room_temp">🌡️ ดูอุณหภูมิห้อง (รายห้อง)</option>
             <option value="room_hum">💧 ดูความชื้นห้อง (รายห้อง)</option>
             <option value="equip">🔬 ดูอุณหภูมิเครื่องมือ (รายรุ่น)</option>
-            <option value="group" style="font-weight:bold; color:#d35400;">📁 ดูแบบกลุ่ม (เปรียบเทียบหลายเครื่อง)</option>
+            <option value="group" style="font-weight:bold; color:#d35400;">📁 ดูแบบกลุ่ม (เปรียบเทียบหลายเครื่อง - รวมรอบเช้า/บ่าย)</option>
         </select>
         
         <select id="subFilter" onchange="renderChart()">
@@ -111,14 +119,26 @@
         <button class="btn-export" onclick="handleExport()">ส่งออกข้อมูล</button>
     </div>
 
-    <!-- ส่งออกข้อมูลทั้งหมดในไฟล์เดียว แยก Sheet ตามชนิดอุปกรณ์ + Raw Log -->
+    <!-- ส่งออกข้อมูลทั้งหมดระดับ QM / Auditor (แยก Sheet + กราฟทุก Sheet + รวมรอบเช้า/บ่าย + ส่งอีเมลได้) -->
     <div class="export-all-controls">
-        <h4 style="margin:0; color:#00338D; width: 100%;">📦 ส่งออกข้อมูลทั้งหมด (ไฟล์ Excel เดียว แยก Sheet ตามชนิดอุปกรณ์ + Raw Log):</h4>
-        <label for="export-all-start" style="font-weight:bold; color:#2c3e50;">ตั้งแต่:</label>
-        <input type="date" id="export-all-start">
-        <label for="export-all-end" style="font-weight:bold; color:#2c3e50;">ถึง:</label>
-        <input type="date" id="export-all-end">
-        <button class="btn-export-all" onclick="exportAllByDateRange()">📥 Export Excel ทั้งหมด</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <h4 style="margin:0; color:#00338D;">📦 รายงานครบชุด (QM / Auditor Report) — แยก Sheet ตามชนิดอุปกรณ์ + กราฟทุก Sheet + Raw Log</h4>
+            <small style="color:#5d6d7e;">รวมแถวตามวันที่และรอบเช้า/บ่ายอัตโนมัติ พร้อมสูตรสรุปและช่องลงนาม</small>
+        </div>
+        <div class="export-all-row">
+            <label for="export-all-start" style="font-weight:bold; color:#2c3e50;">ตั้งแต่:</label>
+            <input type="date" id="export-all-start">
+            <label for="export-all-end" style="font-weight:bold; color:#2c3e50;">ถึง:</label>
+            <input type="date" id="export-all-end">
+        </div>
+        <div class="export-all-row">
+            <select id="export-all-method" onchange="toggleAllEmail()">
+                <option value="download">📥 บันทึกลงเครื่อง (.xlsx)</option>
+                <option value="email">📧 ส่งไฟล์ผ่านอีเมล</option>
+            </select>
+            <input type="email" id="export-all-email" placeholder="ระบุอีเมลผู้รับ (เช่น QM / Auditor)..." style="display:none;">
+            <button class="btn-export-all" onclick="exportAllByDateRange()">📊 Export Excel ครบชุด (พร้อมกราฟ)</button>
+        </div>
     </div>
 
     <div id="loading">⏳ กำลังประมวลผล...</div>
@@ -192,6 +212,16 @@
         ]
     };
 
+    const SHEET_META = {
+        "อุณหภูมิห้อง":  { title: "อุณหภูมิห้องปฏิบัติการ (Room Temperature)", min: 18, max: 25, unit: "°C" },
+        "ความชื้นห้อง":   { title: "ความชื้นสัมพัทธ์ห้องปฏิบัติการ (Room Humidity)", min: 20, max: 60, unit: "%" },
+        "ตู้เย็น 2-8 C":  { title: "ตู้เย็นควบคุมอุณหภูมิ 2 ถึง 8 °C (Refrigerator)", min: 2, max: 8, unit: "°C" },
+        "ตู้เย็น -20 C":  { title: "ตู้แช่แข็ง -20 °C (Freezer -20 °C)", min: -35, max: -15, unit: "°C" },
+        "ตู้เย็น -30 C":  { title: "ตู้แช่แข็ง -30 °C (Freezer -30 °C)", min: -40, max: -20, unit: "°C" },
+        "ตู้เย็น -70 C":  { title: "ตู้แช่แข็งอุณหภูมิต่ำพิเศษ -70 °C (Ultra-Low Freezer)", min: -75, max: -65, unit: "°C" },
+        "อุปกรณ์อื่นๆ":   { title: "อุปกรณ์เพิ่มเติมอื่นๆ (Other Equipment)", min: null, max: null, unit: "°C" }
+    };
+
     let rawData = [];
     let rooms = new Set();
     let equipments = new Set();
@@ -200,7 +230,11 @@
     let currentLabels = [];
     let activeDatasets = [];
     
-    const colorPalette = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e', '#ff6b81', '#7bed9f'];
+    const colorPalette = [
+        '#00338D', '#EE2737', '#1ABC9C', '#E67E22', '#8E44AD',
+        '#2980B9', '#27AE60', '#D35400', '#16A085', '#C0392B',
+        '#2C3E50', '#F39C12', '#3498DB', '#9B59B6', '#7F8C8D', '#E84393'
+    ];
 
     function checkAdminMenus() {
         const userRole = localStorage.getItem('lab_user_role');
@@ -221,16 +255,47 @@
 
     function parseTimestamp(ts) {
         if (!ts) return null;
-        let d = new Date(ts);
-        if (!isNaN(d.getTime())) return d;
-        const match = String(ts).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
-        if (match) {
-            return new Date(
-                parseInt(match[3]), parseInt(match[2]) - 1, parseInt(match[1]),
-                parseInt(match[4] || 0), parseInt(match[5] || 0), parseInt(match[6] || 0)
-            );
+        if (ts instanceof Date && !isNaN(ts.getTime())) return ts;
+        const str = String(ts).trim();
+        // รองรับรูปแบบ DD/MM/YYYY HH:mm:ss ก่อน เพื่อไม่ให้ตีความผิดเป็น MM/DD/YYYY
+        const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\s,]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+        if (dmyMatch) {
+            const p1 = parseInt(dmyMatch[1]), p2 = parseInt(dmyMatch[2]), yr = parseInt(dmyMatch[3]);
+            // ถ้าตัวแรก > 12 แน่นอนว่าเป็นวัน/เดือน/ปี, หรือใช้มาตรฐานไทย DD/MM/YYYY
+            const day = p1 > 12 ? p1 : (p2 > 12 ? p2 : p1);
+            const month = p1 > 12 ? p2 : (p2 > 12 ? p1 : p2);
+            return new Date(yr, month - 1, day, parseInt(dmyMatch[4] || 0), parseInt(dmyMatch[5] || 0), parseInt(dmyMatch[6] || 0));
         }
-        return null;
+        const d = new Date(str);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatDateYMD(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateDMY(d) {
+        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    }
+
+    function formatYMDtoDMY(ymd) {
+        const [y, m, d] = ymd.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    function getSessionInfo(row, dateObj) {
+        const rawSess = String(row.session || '').trim().toUpperCase();
+        if (rawSess === '6AM-12' || rawSess === 'MORN' || rawSess.includes('เช้า')) {
+            return { order: 1, code: 'MORN', label: 'รอบเช้า (6AM-12)', shortLabel: 'เช้า' };
+        }
+        if (rawSess === '3PM-11PM' || rawSess === 'EVE' || rawSess === 'AFTN' || rawSess.includes('เย็น') || rawSess.includes('บ่าย')) {
+            return { order: 2, code: 'EVE', label: 'รอบบ่าย/เย็น (3PM-11PM)', shortLabel: 'บ่าย' };
+        }
+        const hour = dateObj ? dateObj.getHours() : 0;
+        if (hour < 14) {
+            return { order: 1, code: 'MORN', label: 'รอบเช้า (6AM-12)', shortLabel: 'เช้า' };
+        }
+        return { order: 2, code: 'EVE', label: 'รอบบ่าย/เย็น (3PM-11PM)', shortLabel: 'บ่าย' };
     }
 
     function getEquipmentCategory(eqName) {
@@ -249,10 +314,32 @@
         return '';
     }
 
+    function colNumToLetter(col) {
+        let letter = '';
+        let temp = col;
+        while (temp > 0) {
+            let rem = (temp - 1) % 26;
+            letter = String.fromCharCode(65 + rem) + letter;
+            temp = Math.floor((temp - 1) / 26);
+        }
+        return letter;
+    }
+
+    function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+            const chunk = bytes.subarray(i, i + chunkSize);
+            binary += String.fromCharCode.apply(null, chunk);
+        }
+        return btoa(binary);
+    }
+
     async function loadData() {
         checkAdminMenus();
         initDefaultExportDates();
-        showLoading("กำลังดึงข้อมูลจากฐานข้อมูล...");
+        showLoading("⏳ กำลังดึงข้อมูลจากฐานข้อมูล...");
         try {
             const res = await fetch(`${SCRIPT_URL}?action=getDashboardData`);
             rawData = await res.json();
@@ -316,8 +403,9 @@
         currentLabels = [];
         activeDatasets = [];
         
-        let tempTimestamps = new Set();
-        let groupedData = {}; 
+        // เก็บ key สำหรับเรียงลำดับ -> label ที่แสดงผล (รองรับการรวมรอบเช้า/บ่ายในทุกมุมมอง)
+        let slotMap = {}; // slotKey -> { sortVal, label }
+        let groupedData = {}; // seriesName -> { slotKey: value }
 
         let globalLimits = null;
         let lowerTarget = selectedTarget.toLowerCase();
@@ -329,26 +417,52 @@
         else if (lowerTarget.includes("-30")) globalLimits = { min: -40, max: -20 };
         else if (lowerTarget.includes("ตู้เย็น")) globalLimits = { min: 2, max: 8 };
 
+        const registerSlot = (row) => {
+            const d = parseTimestamp(row.timestamp);
+            if (!d) return null;
+            const sess = getSessionInfo(row, d);
+            const ymd = formatDateYMD(d);
+            const key = `${ymd}_${sess.order}`;
+            if (!slotMap[key]) {
+                slotMap[key] = {
+                    sortKey: key,
+                    label: `${formatDateDMY(d)} (${sess.shortLabel})`
+                };
+            }
+            return key;
+        };
+
+        // เรียงข้อมูลเก่าไปใหม่ก่อน เพื่อให้ถ้ามีการบันทึกซ้ำในรอบเดียวกัน ค่าล่าสุดจะเป็นตัวที่แสดง
+        const sortedRaw = [...rawData].sort((a, b) => (parseTimestamp(a.timestamp) || 0) - (parseTimestamp(b.timestamp) || 0));
+
         if (viewType === 'room_temp') {
-            rawData.forEach(row => {
-                if (row.room === selectedTarget) {
-                    tempTimestamps.add(row.timestamp);
-                    if (!groupedData['อุณหภูมิห้อง (°C)']) groupedData['อุณหภูมิห้อง (°C)'] = {};
-                    groupedData['อุณหภูมิห้อง (°C)'][row.timestamp] = row.rTemp;
+            sortedRaw.forEach(row => {
+                if (row.room === selectedTarget && row.rTemp !== undefined && row.rTemp !== '' && row.rTemp !== '-') {
+                    const val = parseFloat(row.rTemp);
+                    if (!isNaN(val)) {
+                        const key = registerSlot(row);
+                        if (!key) return;
+                        if (!groupedData['อุณหภูมิห้อง (°C)']) groupedData['อุณหภูมิห้อง (°C)'] = {};
+                        groupedData['อุณหภูมิห้อง (°C)'][key] = val;
+                    }
                 }
             });
         } 
         else if (viewType === 'room_hum') {
-            rawData.forEach(row => {
-                if (row.room === selectedTarget) {
-                    tempTimestamps.add(row.timestamp);
-                    if (!groupedData['ความชื้น (%)']) groupedData['ความชื้น (%)'] = {};
-                    groupedData['ความชื้น (%)'][row.timestamp] = row.rHum;
+            sortedRaw.forEach(row => {
+                if (row.room === selectedTarget && row.rHum !== undefined && row.rHum !== '' && row.rHum !== '-') {
+                    const val = parseFloat(row.rHum);
+                    if (!isNaN(val)) {
+                        const key = registerSlot(row);
+                        if (!key) return;
+                        if (!groupedData['ความชื้น (%)']) groupedData['ความชื้น (%)'] = {};
+                        groupedData['ความชื้น (%)'][key] = val;
+                    }
                 }
             });
         }
         else if (viewType === 'equip') {
-            rawData.forEach(row => {
+            sortedRaw.forEach(row => {
                 if (row.equipments && row.equipments !== '-') {
                     if (row.equipments.includes('=')) {
                         let items = row.equipments.split(',');
@@ -357,37 +471,50 @@
                             if (parts.length === 2 && parts[0].trim() === selectedTarget) {
                                 let val = parseFloat(parts[1].replace('°C', '').trim());
                                 if (!isNaN(val)) {
-                                    tempTimestamps.add(row.timestamp);
+                                    const key = registerSlot(row);
+                                    if (!key) return;
                                     let colName = `อุณหภูมิ ${selectedTarget} (°C)`;
                                     if (!groupedData[colName]) groupedData[colName] = {};
-                                    groupedData[colName][row.timestamp] = val;
+                                    groupedData[colName][key] = val;
                                 }
                             }
                         });
                     } else if (row.equipments.trim() === selectedTarget) {
                         let val = parseFloat(getRawEquipTemp(row));
                         if (!isNaN(val)) {
-                            tempTimestamps.add(row.timestamp);
+                            const key = registerSlot(row);
+                            if (!key) return;
                             let colName = `อุณหภูมิ ${selectedTarget} (°C)`;
                             if (!groupedData[colName]) groupedData[colName] = {};
-                            groupedData[colName][row.timestamp] = val;
+                            groupedData[colName][key] = val;
                         }
                     }
                 }
             });
         } 
         else if (viewType === 'group') {
-            rawData.forEach(row => {
-                let ts = row.timestamp;
+            sortedRaw.forEach(row => {
                 if (selectedTarget === "อุณหภูมิห้องทั้งหมด") {
-                    tempTimestamps.add(ts);
-                    if (!groupedData[row.room]) groupedData[row.room] = {};
-                    groupedData[row.room][ts] = row.rTemp;
+                    if (row.rTemp !== undefined && row.rTemp !== '' && row.rTemp !== '-') {
+                        const val = parseFloat(row.rTemp);
+                        if (!isNaN(val)) {
+                            const key = registerSlot(row);
+                            if (!key) return;
+                            if (!groupedData[row.room]) groupedData[row.room] = {};
+                            groupedData[row.room][key] = val;
+                        }
+                    }
                 } 
                 else if (selectedTarget === "ความชื้นห้องทั้งหมด") {
-                    tempTimestamps.add(ts);
-                    if (!groupedData[row.room]) groupedData[row.room] = {};
-                    groupedData[row.room][ts] = row.rHum;
+                    if (row.rHum !== undefined && row.rHum !== '' && row.rHum !== '-') {
+                        const val = parseFloat(row.rHum);
+                        if (!isNaN(val)) {
+                            const key = registerSlot(row);
+                            if (!key) return;
+                            if (!groupedData[row.room]) groupedData[row.room] = {};
+                            groupedData[row.room][key] = val;
+                        }
+                    }
                 } 
                 else {
                     if (row.equipments && row.equipments !== '-') {
@@ -401,10 +528,11 @@
                             else if (selectedTarget === "ตู้เย็น -70 °C" && eqName.includes("-70")) isMatch = true;
 
                             if (isMatch && !isNaN(val)) {
-                                tempTimestamps.add(ts);
+                                const key = registerSlot(row);
+                                if (!key) return;
                                 let colName = `${row.room}: ${eqName}`;
                                 if (!groupedData[colName]) groupedData[colName] = {};
-                                groupedData[colName][ts] = val;
+                                groupedData[colName][key] = val;
                             }
                         };
 
@@ -425,11 +553,12 @@
             });
         }
 
-        currentLabels = Array.from(tempTimestamps).sort((a,b) => parseTimestamp(a) - parseTimestamp(b));
+        const sortedKeys = Object.keys(slotMap).sort();
+        currentLabels = sortedKeys.map(k => slotMap[k].label);
 
         let colorIdx = 0;
         for (let label in groupedData) {
-            let dataArray = currentLabels.map(ts => groupedData[label][ts] !== undefined ? groupedData[label][ts] : null);
+            let dataArray = sortedKeys.map(k => groupedData[label][k] !== undefined ? groupedData[label][k] : null);
             let c = colorPalette[colorIdx % colorPalette.length];
             
             activeDatasets.push({
@@ -438,7 +567,7 @@
                 borderColor: c,
                 backgroundColor: c + '20',
                 borderWidth: 2,
-                tension: 0.3,
+                tension: 0.25,
                 spanGaps: true,
                 isLimitLine: false,
                 limitRange: globalLimits
@@ -448,8 +577,8 @@
 
         let limitsToAdd = [];
         if (globalLimits) {
-            limitsToAdd.push({ label: `Upper Limit (${globalLimits.max})`, val: globalLimits.max, color: '#000000' });
-            limitsToAdd.push({ label: `Lower Limit (${globalLimits.min})`, val: globalLimits.min, color: '#000000' });
+            limitsToAdd.push({ label: `Upper Limit (${globalLimits.max})`, val: globalLimits.max, color: '#EE2737' });
+            limitsToAdd.push({ label: `Lower Limit (${globalLimits.min})`, val: globalLimits.min, color: '#00338D' });
         }
 
         limitsToAdd.forEach(limit => {
@@ -459,7 +588,7 @@
                 data: limitDataArray,
                 borderColor: limit.color,
                 borderWidth: 2,
-                borderDash: [5, 5],
+                borderDash: [6, 4],
                 pointRadius: 0,     
                 fill: false,
                 isLimitLine: true   
@@ -489,23 +618,23 @@
 
     function renderDataTable() {
         let dataDatasets = activeDatasets.filter(ds => !ds.isLimitLine);
-        let tableHTML = '<table class="data-table"><tr><th>เวลา (Timestamp)</th>';
+        let tableHTML = '<table class="data-table"><tr><th>วันที่ / รอบเวลา</th>';
         
         dataDatasets.forEach(ds => { tableHTML += `<th>${ds.label}</th>`; });
         tableHTML += '</tr>';
 
         for (let i = 0; i < currentLabels.length; i++) {
-            tableHTML += `<tr><td>${currentLabels[i]}</td>`;
+            tableHTML += `<tr><td style="white-space:nowrap; font-weight:bold;">${currentLabels[i]}</td>`;
             dataDatasets.forEach(ds => {
                 let val = ds.data[i] !== null ? ds.data[i] : '-';
                 let styleStr = '';
 
                 if (val !== '-' && ds.limitRange) {
                     if (val < ds.limitRange.min) {
-                        styleStr = 'color: rgb(0,0,255); font-weight: bold;';
+                        styleStr = 'color: #00338D; background-color: #D6EAF8; font-weight: bold;';
                     }
                     else if (val > ds.limitRange.max) {
-                        styleStr = 'color: rgb(255,0,0); font-weight: bold;';
+                        styleStr = 'color: #C0392B; background-color: #FADBD8; font-weight: bold;';
                     }
                 }
                 
@@ -519,17 +648,149 @@
 
     function toggleEmail() {
         const method = document.getElementById('export-method').value;
-        const emailInput = document.getElementById('export-email');
-        emailInput.style.display = method === 'email' ? 'block' : 'none';
+        document.getElementById('export-email').style.display = method === 'email' ? 'block' : 'none';
     }
 
-    // Export Excel ทั้งหมดตามช่วงเวลา: ครบทุกห้อง/ทุกเครื่องมือ + แยก Sheet + แนบ Raw Log ทั้งหมด
+    function toggleAllEmail() {
+        const method = document.getElementById('export-all-method').value;
+        document.getElementById('export-all-email').style.display = method === 'email' ? 'block' : 'none';
+    }
+
+    // สร้างภาพกราฟ Chart.js ความละเอียดสูงแบบ Offscreen เพื่อฝังลงในแต่ละ Sheet ของ Excel
+    function renderOffscreenChartPNG(chartTitle, labels, cols, slotKeys, bucketMap, meta) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1100;
+        canvas.height = 440;
+        const ctx = canvas.getContext('2d');
+
+        const datasets = [];
+        let colorIdx = 0;
+
+        cols.forEach(colName => {
+            const values = slotKeys.map(k => (bucketMap[k] && bucketMap[k][colName] !== undefined) ? bucketMap[k][colName] : null);
+            // ใส่เฉพาะเส้นที่มีข้อมูลอย่างน้อย 1 จุด เพื่อไม่ให้ Legend รก
+            if (values.every(v => v === null)) return;
+
+            const c = colorPalette[colorIdx % colorPalette.length];
+            datasets.push({
+                label: colName,
+                data: values,
+                borderColor: c,
+                backgroundColor: c,
+                borderWidth: 2,
+                pointRadius: 3,
+                pointHoverRadius: 4,
+                tension: 0.2,
+                spanGaps: true,
+                fill: false
+            });
+            colorIdx++;
+        });
+
+        if (datasets.length === 0) return null;
+
+        if (meta && meta.max !== null && meta.max !== undefined) {
+            datasets.push({
+                label: `Upper Limit (${meta.max} ${meta.unit})`,
+                data: labels.map(() => meta.max),
+                borderColor: '#EE2737',
+                borderWidth: 2,
+                borderDash: [7, 5],
+                pointRadius: 0,
+                fill: false
+            });
+        }
+        if (meta && meta.min !== null && meta.min !== undefined) {
+            datasets.push({
+                label: `Lower Limit (${meta.min} ${meta.unit})`,
+                data: labels.map(() => meta.min),
+                borderColor: '#00338D',
+                borderWidth: 2,
+                borderDash: [7, 5],
+                pointRadius: 0,
+                fill: false
+            });
+        }
+
+        const whiteBgPlugin = {
+            id: 'whiteBg',
+            beforeDraw: (chart) => {
+                const c = chart.ctx;
+                c.save();
+                c.fillStyle = '#FFFFFF';
+                c.fillRect(0, 0, chart.width, chart.height);
+                c.strokeStyle = '#D0D7DE';
+                c.lineWidth = 2;
+                c.strokeRect(1, 1, chart.width - 2, chart.height - 2);
+                c.restore();
+            }
+        };
+
+        const tempChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: labels, datasets: datasets },
+            plugins: [whiteBgPlugin],
+            options: {
+                responsive: false,
+                maintainAspectRatio: false,
+                devicePixelRatio: 1,
+                animation: false,
+                layout: { padding: { top: 14, right: 20, bottom: 10, left: 12 } },
+                plugins: {
+                    title: {
+                        display: true,
+                        text: chartTitle,
+                        color: '#00338D',
+                        font: { size: 16, weight: 'bold', family: 'Helvetica Neue, Arial, sans-serif' },
+                        padding: { bottom: 10 }
+                    },
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 14,
+                            padding: 10,
+                            font: { size: 11, family: 'Helvetica Neue, Arial, sans-serif' },
+                            color: '#2C3E50'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { maxRotation: 45, minRotation: 45, font: { size: 10 }, color: '#34495E' },
+                        grid: { color: '#EDF2F7' }
+                    },
+                    y: {
+                        title: {
+                            display: !!(meta && meta.unit),
+                            text: meta && meta.unit ? meta.unit : '',
+                            color: '#00338D',
+                            font: { size: 12, weight: 'bold' }
+                        },
+                        ticks: { font: { size: 11 }, color: '#34495E' },
+                        grid: { color: '#E2E8F0' }
+                    }
+                }
+            }
+        });
+
+        const dataUrl = canvas.toDataURL('image/png');
+        tempChart.destroy();
+        return dataUrl;
+    }
+
+    // Export Excel ครบชุดระดับ QM / Auditor (แยก Sheet + กราฟทุก Sheet + รวมแถวรอบเช้า/บ่าย + ส่งอีเมลได้)
     async function exportAllByDateRange() {
         const startVal = document.getElementById('export-all-start').value;
         const endVal = document.getElementById('export-all-end').value;
+        const method = document.getElementById('export-all-method').value;
+        const email = document.getElementById('export-all-email').value.trim();
 
         if (!startVal || !endVal) {
             alert("⚠️ กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุดครับ");
+            return;
+        }
+        if (method === 'email' && !email) {
+            alert("⚠️ กรุณาระบุอีเมลผู้รับก่อนกดส่งออกครับ");
             return;
         }
 
@@ -548,7 +809,10 @@
             return;
         }
 
-        showLoading("กำลังรวบรวมข้อมูล แยก Sheet และสร้าง Raw Log...");
+        showLoading("⏳ กำลังสร้างรายงาน QM / Auditor (รวมรอบเช้า-บ่าย + วาดกราฟทุก Sheet)...");
+
+        // ให้ UI อัปเดตข้อความ Loading ก่อนเริ่มประมวลผลหนัก
+        await new Promise(resolve => setTimeout(resolve, 60));
 
         try {
             const coreSheets = [
@@ -561,13 +825,13 @@
             ];
             const allSheetOrder = [...coreSheets, "อุปกรณ์อื่นๆ"];
 
+            // โครงสร้างแต่ละ Sheet: slots = { slotKey: { dateDMY, sessionLabel, shortLabel, order } }, cols = Set, map = { slotKey: { colName: val } }
             const sheetBuckets = {};
             allSheetOrder.forEach(name => {
-                sheetBuckets[name] = { timestamps: new Set(), cols: new Set(), map: {} };
+                sheetBuckets[name] = { slots: {}, cols: new Set(), map: {} };
             });
 
-            // 1. ใส่รายชื่อห้องและเครื่องมือมาตรฐานทั้งหมดจาก LAB_CONFIG รอไว้ล่วงหน้า
-            // เพื่อให้คอลัมน์ครบทุกห้อง/ทุกเครื่อง แม้ช่วงนั้นจะไม่มีการบันทึก
+            // ใส่รายชื่อห้องและเครื่องมือมาตรฐานทั้งหมดจาก LAB_CONFIG รอไว้ล่วงหน้า
             Object.keys(LAB_CONFIG).forEach(roomName => {
                 sheetBuckets["อุณหภูมิห้อง"].cols.add(roomName);
                 sheetBuckets["ความชื้นห้อง"].cols.add(roomName);
@@ -577,15 +841,14 @@
                 });
             });
 
-            const addEntry = (sheetName, ts, colName, value) => {
+            const addEntry = (sheetName, slotKey, slotMeta, colName, value) => {
                 const bucket = sheetBuckets[sheetName];
-                bucket.timestamps.add(ts);
+                if (!bucket.slots[slotKey]) bucket.slots[slotKey] = slotMeta;
                 bucket.cols.add(colName);
-                if (!bucket.map[ts]) bucket.map[ts] = {};
-                bucket.map[ts][colName] = value;
+                if (!bucket.map[slotKey]) bucket.map[slotKey] = {};
+                bucket.map[slotKey][colName] = value;
             };
 
-            // กรองข้อมูลตามช่วงวันที่
             const filteredRows = rawData.filter(row => {
                 const rowDate = parseTimestamp(row.timestamp);
                 return rowDate && rowDate >= startDate && rowDate <= endDate;
@@ -597,28 +860,36 @@
                 return;
             }
 
-            const rawLogRows = [
-                ["เวลา (Timestamp)", "ผู้บันทึก", "รอบเวลา (Session)", "ห้อง", "อุณหภูมิห้อง (°C)", "ความชื้นห้อง (%)", "เครื่องมือ", "อุณหภูมิเครื่องมือ (°C)", "หมายเหตุ"]
-            ];
+            const rawLogRecords = [];
 
             filteredRows.forEach(row => {
+                const rowDate = parseTimestamp(row.timestamp);
+                const sess = getSessionInfo(row, rowDate);
+                const ymd = formatDateYMD(rowDate);
+                const dmy = formatDateDMY(rowDate);
+                const slotKey = `${ymd}_${sess.order}`;
+                const slotMeta = {
+                    dateDMY: dmy,
+                    sessionLabel: sess.label,
+                    shortLabel: `${String(rowDate.getDate()).padStart(2, '0')}/${String(rowDate.getMonth() + 1).padStart(2, '0')} (${sess.shortLabel})`,
+                    order: sess.order
+                };
+
                 const ts = row.timestamp;
                 const roomName = row.room || "ไม่ระบุห้อง";
                 const userName = row.user || row.recorder || row.name || "-";
-                const sessionName = row.session || "-";
                 const remarkText = row.remark || row.action || row.note || "-";
 
                 const rTempValid = (row.rTemp !== undefined && row.rTemp !== null && row.rTemp !== '' && row.rTemp !== '-');
                 const rHumValid = (row.rHum !== undefined && row.rHum !== null && row.rHum !== '' && row.rHum !== '-');
+                const rTempNum = rTempValid ? parseFloat(row.rTemp) : null;
+                const rHumNum = rHumValid ? parseFloat(row.rHum) : null;
 
-                if (rTempValid) {
-                    const rTempNum = parseFloat(row.rTemp);
-                    if (!isNaN(rTempNum)) addEntry("อุณหภูมิห้อง", ts, roomName, rTempNum);
+                if (rTempNum !== null && !isNaN(rTempNum)) {
+                    addEntry("อุณหภูมิห้อง", slotKey, slotMeta, roomName, rTempNum);
                 }
-
-                if (rHumValid) {
-                    const rHumNum = parseFloat(row.rHum);
-                    if (!isNaN(rHumNum)) addEntry("ความชื้นห้อง", ts, roomName, rHumNum);
+                if (rHumNum !== null && !isNaN(rHumNum)) {
+                    addEntry("ความชื้นห้อง", slotKey, slotMeta, roomName, rHumNum);
                 }
 
                 const rawEquipStr = (row.equipments !== undefined && row.equipments !== null && String(row.equipments).trim() !== '') ? String(row.equipments).trim() : "-";
@@ -630,8 +901,10 @@
                         if (!isNaN(val)) {
                             const category = getEquipmentCategory(eqName);
                             const colLabel = `${roomName}: ${eqName}`;
-                            addEntry(category, ts, colLabel, val);
+                            addEntry(category, slotKey, slotMeta, colLabel, val);
+                            return val;
                         }
+                        return null;
                     };
 
                     if (rawEquipStr.includes('=')) {
@@ -640,98 +913,419 @@
                             if (parts.length === 2) {
                                 const eqName = parts[0].trim();
                                 const eqVal = parts[1].replace('°C', '').trim();
-                                recordEquip(eqName, eqVal);
-                                rawLogRows.push([
-                                    ts, userName, sessionName, roomName,
-                                    rTempValid ? row.rTemp : "-",
-                                    rHumValid ? row.rHum : "-",
-                                    eqName, eqVal || "-", remarkText
-                                ]);
+                                const parsedVal = recordEquip(eqName, eqVal);
+                                rawLogRecords.push({
+                                    dateDMY: dmy, session: sess.label, ts, user: userName, room: roomName,
+                                    rTemp: (rTempNum !== null && !isNaN(rTempNum)) ? rTempNum : "-",
+                                    rHum: (rHumNum !== null && !isNaN(rHumNum)) ? rHumNum : "-",
+                                    equip: eqName,
+                                    equipTemp: parsedVal !== null ? parsedVal : "-",
+                                    remark: remarkText
+                                });
                             }
                         });
                     } else {
-                        if (rawEquipTemp !== '' && rawEquipTemp !== '-') {
-                            recordEquip(rawEquipStr, rawEquipTemp);
-                        }
-                        rawLogRows.push([
-                            ts, userName, sessionName, roomName,
-                            rTempValid ? row.rTemp : "-",
-                            rHumValid ? row.rHum : "-",
-                            rawEquipStr,
-                            (rawEquipTemp !== '' ? rawEquipTemp : "-"),
-                            remarkText
-                        ]);
+                        const parsedVal = (rawEquipTemp !== '' && rawEquipTemp !== '-') ? recordEquip(rawEquipStr, rawEquipTemp) : null;
+                        rawLogRecords.push({
+                            dateDMY: dmy, session: sess.label, ts, user: userName, room: roomName,
+                            rTemp: (rTempNum !== null && !isNaN(rTempNum)) ? rTempNum : "-",
+                            rHum: (rHumNum !== null && !isNaN(rHumNum)) ? rHumNum : "-",
+                            equip: rawEquipStr,
+                            equipTemp: parsedVal !== null ? parsedVal : "-",
+                            remark: remarkText
+                        });
                     }
                 } else {
-                    rawLogRows.push([
-                        ts, userName, sessionName, roomName,
-                        rTempValid ? row.rTemp : "-",
-                        rHumValid ? row.rHum : "-",
-                        "-", "-", remarkText
-                    ]);
+                    rawLogRecords.push({
+                        dateDMY: dmy, session: sess.label, ts, user: userName, room: roomName,
+                        rTemp: (rTempNum !== null && !isNaN(rTempNum)) ? rTempNum : "-",
+                        rHum: (rHumNum !== null && !isNaN(rHumNum)) ? rHumNum : "-",
+                        equip: "-", equipTemp: "-", remark: remarkText
+                    });
                 }
             });
 
-            const wb = XLSX.utils.book_new();
+            // เริ่มสร้าง Workbook ด้วย ExcelJS
+            const wb = new ExcelJS.Workbook();
+            wb.creator = currentUser;
+            wb.created = new Date();
+
+            const nowText = new Date().toLocaleString('th-TH');
+            const rangeText = `${formatYMDtoDMY(startVal)} ถึง ${formatYMDtoDMY(endVal)}`;
+            const thinBorder = {
+                top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+                right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+            };
+
             let totalSheetsAdded = 0;
 
-            // 2. สร้าง Sheet แยกตามชนิดอุปกรณ์
+            // 1. สร้าง Sheet สำหรับแต่ละหมวดอุปกรณ์ (พร้อม Header สวยๆ + กราฟ + ตารางรวมรอบเช้า/บ่าย + สูตรสรุป + ช่องเซ็น QM)
             allSheetOrder.forEach(sheetName => {
                 const bucket = sheetBuckets[sheetName];
-                // สำหรับ "อุปกรณ์อื่นๆ" สร้างเฉพาะเมื่อมีข้อมูลจริงเท่านั้น
-                if (sheetName === "อุปกรณ์อื่นๆ" && bucket.timestamps.size === 0) return;
+                const slotKeys = Object.keys(bucket.slots).sort();
 
-                const sortedTs = Array.from(bucket.timestamps).sort((a, b) => parseTimestamp(a) - parseTimestamp(b));
+                if (sheetName === "อุปกรณ์อื่นๆ" && slotKeys.length === 0) return;
+
+                const meta = SHEET_META[sheetName] || { title: sheetName, min: null, max: null, unit: "°C" };
                 const sortedCols = Array.from(bucket.cols).sort((a, b) => a.localeCompare(b, 'th'));
+                const totalCols = Math.max(sortedCols.length + 2, 6); // อย่างน้อย 6 คอลัมน์เพื่อความสวยงามของ Header
 
-                const ws_data = [["เวลา (Timestamp)", ...sortedCols]];
-                sortedTs.forEach(ts => {
-                    const rowArr = [ts];
-                    sortedCols.forEach(col => {
-                        const val = bucket.map[ts][col];
-                        rowArr.push(val !== undefined ? val : '');
-                    });
-                    ws_data.push(rowArr);
+                const ws = wb.addWorksheet(sheetName, {
+                    views: [{ showGridLines: true }],
+                    pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
                 });
 
-                const ws = XLSX.utils.aoa_to_sheet(ws_data);
-                ws['!cols'] = [
-                    { wch: 22 },
-                    ...sortedCols.map(c => ({ wch: Math.max(c.length + 4, 18) }))
-                ];
+                // --- แถว 1: Title Banner สีน้ำเงินเข้ม N Health ---
+                ws.mergeCells(1, 1, 1, totalCols);
+                const titleCell = ws.getCell(1, 1);
+                titleCell.value = `N HEALTH MOLECULAR LABORATORY (BML) — ${meta.title}`;
+                titleCell.font = { name: 'Sarabun', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+                titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00338D' } };
+                titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+                ws.getRow(1).height = 30;
 
-                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+                // --- แถว 2: Metadata + Acceptance Criteria ---
+                ws.mergeCells(2, 1, 2, totalCols);
+                const criteriaStr = (meta.min !== null && meta.max !== null) ? `${meta.min} ถึง ${meta.max} ${meta.unit}` : 'ไม่กำหนดช่วงมาตรฐาน';
+                const subCell = ws.getCell(2, 1);
+                subCell.value = `ช่วงวันที่รายงาน: ${rangeText}   |   เกณฑ์มาตรฐาน (Criteria): ${criteriaStr}   |   ผู้ส่งออก: ${currentUser}   |   วันที่พิมพ์: ${nowText}`;
+                subCell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF00338D' } };
+                subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAF2F8' } };
+                subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+                ws.getRow(2).height = 22;
+
+                // --- แถว 3: คำอธิบายสีสำหรับ QM / Auditor ---
+                ws.mergeCells(3, 1, 3, totalCols);
+                const legendCell = ws.getCell(3, 1);
+                legendCell.value = `คำอธิบายสี:  [พื้นสีชมพู / ตัวอักษรสีแดง] = สูงกว่าเกณฑ์มาตรฐาน    |    [พื้นสีฟ้า / ตัวอักษรสีน้ำเงิน] = ต่ำกว่าเกณฑ์มาตรฐาน    |    [-] = ไม่มีการบันทึกในรอบนั้น`;
+                legendCell.font = { name: 'Sarabun', size: 9, italic: true, color: { argb: 'FF475569' } };
+                legendCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+                legendCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+                ws.getRow(3).height = 18;
+
+                // --- วาดและฝังกราฟ Chart.js ลงใน Sheet (ถ้ามีข้อมูล) ---
+                let tableHeaderRowIdx = 5;
+                if (slotKeys.length > 0) {
+                    const chartLabels = slotKeys.map(k => bucket.slots[k].shortLabel);
+                    const chartPng = renderOffscreenChartPNG(
+                        `${meta.title} (${rangeText})`,
+                        chartLabels,
+                        sortedCols,
+                        slotKeys,
+                        bucket.map,
+                        meta
+                    );
+
+                    if (chartPng) {
+                        const imgId = wb.addImage({ base64: chartPng, extension: 'png' });
+                        // วางกราฟตั้งแต่ Row 5 ถึง Row 23 (ความสูง 360px)
+                        ws.addImage(imgId, {
+                            tl: { col: 0, row: 4 },
+                            ext: { width: 920, height: 360 }
+                        });
+                        for (let r = 5; r <= 23; r++) {
+                            ws.getRow(r).height = 16;
+                        }
+                        ws.getRow(24).height = 10;
+                        tableHeaderRowIdx = 25;
+                    }
+                }
+
+                // --- แถวหัวตารางข้อมูล ---
+                const headers = ["วันที่ (Date)", "รอบเวลา (Session)", ...sortedCols];
+                const headerRow = ws.getRow(tableHeaderRowIdx);
+                headerRow.values = headers;
+                headerRow.height = 34;
+                headerRow.eachCell((cell, colNumber) => {
+                    cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00338D' } };
+                    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                    cell.border = thinBorder;
+                });
+
+                // --- เติมข้อมูลทีละแถว (1 แถว = 1 วันที่ + 1 รอบเช้าหรือบ่าย) ---
+                const dataStartRow = tableHeaderRowIdx + 1;
+                let currentRowIdx = dataStartRow;
+
+                if (slotKeys.length === 0) {
+                    ws.mergeCells(currentRowIdx, 1, currentRowIdx, headers.length);
+                    const emptyCell = ws.getCell(currentRowIdx, 1);
+                    emptyCell.value = "ไม่มีข้อมูลการบันทึกในช่วงวันที่เลือก";
+                    emptyCell.font = { name: 'Sarabun', size: 10, italic: true, color: { argb: 'FF64748B' } };
+                    emptyCell.alignment = { vertical: 'middle', horizontal: 'center' };
+                    emptyCell.border = thinBorder;
+                    ws.getRow(currentRowIdx).height = 24;
+                    currentRowIdx++;
+                } else {
+                    slotKeys.forEach((k, idx) => {
+                        const slot = bucket.slots[k];
+                        const rowVals = [slot.dateDMY, slot.sessionLabel];
+                        sortedCols.forEach(colName => {
+                            const v = bucket.map[k][colName];
+                            rowVals.push(v !== undefined ? v : "-");
+                        });
+
+                        const excelRow = ws.getRow(currentRowIdx);
+                        excelRow.values = rowVals;
+                        excelRow.height = 21;
+
+                        const isEven = (idx % 2 === 1);
+                        const defaultRowBg = isEven ? 'FFF4F7FB' : 'FFFFFFFF';
+
+                        excelRow.eachCell((cell, colNumber) => {
+                            cell.font = { name: 'Sarabun', size: 10, color: { argb: 'FF1E293B' } };
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: defaultRowBg } };
+                            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                            cell.border = thinBorder;
+
+                            if (colNumber === 1) {
+                                cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+                            } else if (colNumber === 2) {
+                                // แยกสีรอบเช้า (เขียวอ่อน) / รอบบ่าย (ม่วงอ่อน)
+                                if (slot.order === 1) {
+                                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAF9F0' } };
+                                    cell.font = { name: 'Sarabun', size: 9.5, bold: true, color: { argb: 'FF1E8449' } };
+                                } else {
+                                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5EEF8' } };
+                                    cell.font = { name: 'Sarabun', size: 9.5, bold: true, color: { argb: 'FF6C3483' } };
+                                }
+                            } else {
+                                const val = cell.value;
+                                if (typeof val === 'number') {
+                                    cell.numFmt = '0.0';
+                                    if (meta.max !== null && val > meta.max) {
+                                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFADBD8' } };
+                                        cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FFEE2737' } };
+                                    } else if (meta.min !== null && val < meta.min) {
+                                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD6EAF8' } };
+                                        cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF00338D' } };
+                                    }
+                                } else {
+                                    cell.font = { name: 'Sarabun', size: 10, color: { argb: 'FF94A3B8' } };
+                                }
+                            }
+                        });
+
+                        currentRowIdx++;
+                    });
+
+                    const dataEndRow = currentRowIdx - 1;
+
+                    // --- แถวสรุปสถิติท้ายตาราง (Min / Max / Mean / Out of Spec) ---
+                    const summaryDefs = [
+                        { label: "ค่าต่ำสุด (Min)", type: "MIN", bg: "FFF1F5F9" },
+                        { label: "ค่าสูงสุด (Max)", type: "MAX", bg: "FFF1F5F9" },
+                        { label: "ค่าเฉลี่ย (Mean)", type: "AVG", bg: "FFE2E8F0" },
+                        { label: "จำนวนเกินเกณฑ์ (Out of Spec)", type: "OOS", bg: "FFFEF2F2" }
+                    ];
+
+                    summaryDefs.forEach(sDef => {
+                        const sRow = ws.getRow(currentRowIdx);
+                        sRow.height = 22;
+                        ws.mergeCells(currentRowIdx, 1, currentRowIdx, 2);
+                        const lblCell = ws.getCell(currentRowIdx, 1);
+                        lblCell.value = sDef.label;
+                        lblCell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: sDef.type === 'OOS' ? 'FFC0392B' : 'FF00338D' } };
+                        lblCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: sDef.bg } };
+                        lblCell.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
+                        lblCell.border = thinBorder;
+                        ws.getCell(currentRowIdx, 2).border = thinBorder;
+
+                        sortedCols.forEach((colName, cIdx) => {
+                            const colNum = cIdx + 3;
+                            const colLtr = colNumToLetter(colNum);
+                            const rangeRef = `${colLtr}${dataStartRow}:${colLtr}${dataEndRow}`;
+                            const nums = slotKeys
+                                .map(k => bucket.map[k][colName])
+                                .filter(v => typeof v === 'number' && !isNaN(v));
+
+                            const cell = ws.getCell(currentRowIdx, colNum);
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: sDef.bg } };
+                            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                            cell.border = thinBorder;
+
+                            if (nums.length === 0) {
+                                cell.value = "-";
+                                cell.font = { name: 'Sarabun', size: 10, color: { argb: 'FF94A3B8' } };
+                            } else if (sDef.type === 'MIN') {
+                                const res = Math.min(...nums);
+                                cell.value = { formula: `MIN(${rangeRef})`, result: res };
+                                cell.numFmt = '0.0';
+                                cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF1E293B' } };
+                            } else if (sDef.type === 'MAX') {
+                                const res = Math.max(...nums);
+                                cell.value = { formula: `MAX(${rangeRef})`, result: res };
+                                cell.numFmt = '0.0';
+                                cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF1E293B' } };
+                            } else if (sDef.type === 'AVG') {
+                                const res = nums.reduce((a, b) => a + b, 0) / nums.length;
+                                cell.value = { formula: `AVERAGE(${rangeRef})`, result: Number(res.toFixed(2)) };
+                                cell.numFmt = '0.00';
+                                cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF00338D' } };
+                            } else if (sDef.type === 'OOS') {
+                                if (meta.min !== null && meta.max !== null) {
+                                    const oosCount = nums.filter(v => v < meta.min || v > meta.max).length;
+                                    cell.value = { formula: `COUNTIF(${rangeRef},">${meta.max}")+COUNTIF(${rangeRef},"<${meta.min}")`, result: oosCount };
+                                    cell.numFmt = '0';
+                                    cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: oosCount > 0 ? 'FFEE2737' : 'FF1E8449' } };
+                                } else {
+                                    cell.value = "-";
+                                    cell.font = { name: 'Sarabun', size: 10, color: { argb: 'FF94A3B8' } };
+                                }
+                            }
+                        });
+                        currentRowIdx++;
+                    });
+                }
+
+                // --- ช่องลงนามสำหรับ QM / Auditor ท้าย Sheet ---
+                const signRow1 = currentRowIdx + 1;
+                ws.mergeCells(signRow1, 1, signRow1, totalCols);
+                const sCell1 = ws.getCell(signRow1, 1);
+                sCell1.value = `ผู้ทวนสอบ (Reviewed by): ____________________________________   ตำแหน่ง: ________________________   วันที่: ____ / ____ / ________`;
+                sCell1.font = { name: 'Sarabun', size: 10, color: { argb: 'FF334155' } };
+                ws.getRow(signRow1).height = 24;
+
+                const signRow2 = signRow1 + 1;
+                ws.mergeCells(signRow2, 1, signRow2, totalCols);
+                const sCell2 = ws.getCell(signRow2, 1);
+                sCell2.value = `ผู้อนุมัติ (Approved by / QM): _________________________________   ตำแหน่ง: ________________________   วันที่: ____ / ____ / ________`;
+                sCell2.font = { name: 'Sarabun', size: 10, color: { argb: 'FF334155' } };
+                ws.getRow(signRow2).height = 24;
+
+                // กำหนดความกว้างคอลัมน์
+                ws.getColumn(1).width = 14;
+                ws.getColumn(2).width = 24;
+                sortedCols.forEach((c, idx) => {
+                    ws.getColumn(idx + 3).width = Math.max(Math.min(c.length + 4, 28), 16);
+                });
+
                 totalSheetsAdded++;
             });
 
-            // 3. แนบ Sheet "Raw Log ทั้งหมด" ไว้ท้ายไฟล์
-            const wsRaw = XLSX.utils.aoa_to_sheet(rawLogRows);
-            wsRaw['!cols'] = [
-                { wch: 22 }, // Timestamp
-                { wch: 22 }, // ผู้บันทึก
-                { wch: 14 }, // รอบเวลา
-                { wch: 26 }, // ห้อง
-                { wch: 16 }, // อุณหภูมิห้อง
-                { wch: 16 }, // ความชื้นห้อง
-                { wch: 30 }, // เครื่องมือ
-                { wch: 18 }, // อุณหภูมิเครื่องมือ
-                { wch: 35 }  // หมายเหตุ
+            // 2. สร้าง Sheet "Raw Log ทั้งหมด" ท้ายไฟล์สำหรับ Audit Trail
+            const wsRaw = wb.addWorksheet("Raw Log ทั้งหมด", {
+                views: [{ state: 'frozen', ySplit: 4, showGridLines: true }],
+                pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+            });
+
+            wsRaw.mergeCells(1, 1, 1, 10);
+            const rawTitle = wsRaw.getCell(1, 1);
+            rawTitle.value = `N HEALTH MOLECULAR LABORATORY (BML) — ข้อมูลบันทึกดิบทั้งหมด (Raw Audit Log)`;
+            rawTitle.font = { name: 'Sarabun', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+            rawTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00338D' } };
+            rawTitle.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+            wsRaw.getRow(1).height = 30;
+
+            wsRaw.mergeCells(2, 1, 2, 10);
+            const rawSub = wsRaw.getCell(2, 1);
+            rawSub.value = `ช่วงวันที่: ${rangeText}   |   จำนวนรายการทั้งหมด: ${rawLogRecords.length} แถว   |   ผู้ส่งออก: ${currentUser}   |   วันที่พิมพ์: ${nowText}   (แถวสีเหลืองอ่อน = รายการที่มีหมายเหตุหรือการแก้ไขย้อนหลัง)`;
+            rawSub.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF00338D' } };
+            rawSub.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAF2F8' } };
+            rawSub.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+            wsRaw.getRow(2).height = 22;
+
+            wsRaw.getRow(3).height = 8;
+
+            const rawHeaders = [
+                "วันที่", "รอบเวลา", "เวลาบันทึกจริง (Timestamp)", "ผู้บันทึก",
+                "ห้องปฏิบัติการ", "อุณหภูมิห้อง (°C)", "ความชื้นห้อง (%)",
+                "เครื่องมือ", "อุณหภูมิเครื่องมือ (°C)", "หมายเหตุ / การแก้ไข"
             ];
-            XLSX.utils.book_append_sheet(wb, wsRaw, "Raw Log ทั้งหมด");
+            const rawHeaderRow = wsRaw.getRow(4);
+            rawHeaderRow.values = rawHeaders;
+            rawHeaderRow.height = 28;
+            rawHeaderRow.eachCell(cell => {
+                cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00338D' } };
+                cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                cell.border = thinBorder;
+            });
+
+            rawLogRecords.forEach((rec, idx) => {
+                const r = wsRaw.getRow(5 + idx);
+                r.values = [
+                    rec.dateDMY, rec.session, rec.ts, rec.user,
+                    rec.room, rec.rTemp, rec.rHum,
+                    rec.equip, rec.equipTemp, rec.remark
+                ];
+                r.height = 20;
+
+                const hasRemark = rec.remark && rec.remark !== '-' && String(rec.remark).trim() !== '';
+                const baseBg = hasRemark ? 'FFFEF9E7' : (idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF');
+
+                r.eachCell((cell, colNum) => {
+                    cell.font = { name: 'Sarabun', size: 10, color: { argb: 'FF1E293B' } };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: baseBg } };
+                    cell.alignment = { vertical: 'middle', horizontal: (colNum === 5 || colNum === 8 || colNum === 10) ? 'left' : 'center' };
+                    cell.border = thinBorder;
+
+                    if (colNum === 6 && typeof rec.rTemp === 'number') {
+                        cell.numFmt = '0.0';
+                        if (rec.rTemp > 25) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFADBD8' } }; cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FFEE2737' } }; }
+                        else if (rec.rTemp < 18) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD6EAF8' } }; cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF00338D' } }; }
+                    } else if (colNum === 7 && typeof rec.rHum === 'number') {
+                        cell.numFmt = '0.0';
+                        if (rec.rHum > 60) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFADBD8' } }; cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FFEE2737' } }; }
+                        else if (rec.rHum < 20) { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD6EAF8' } }; cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF00338D' } }; }
+                    } else if (colNum === 9 && typeof rec.equipTemp === 'number') {
+                        cell.numFmt = '0.0';
+                        const catMeta = SHEET_META[getEquipmentCategory(rec.equip)];
+                        if (catMeta && catMeta.max !== null && rec.equipTemp > catMeta.max) {
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFADBD8' } };
+                            cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FFEE2737' } };
+                        } else if (catMeta && catMeta.min !== null && rec.equipTemp < catMeta.min) {
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD6EAF8' } };
+                            cell.font = { name: 'Sarabun', size: 10, bold: true, color: { argb: 'FF00338D' } };
+                        }
+                    }
+                });
+            });
+
+            const rawColWidths = [13, 22, 22, 22, 26, 16, 16, 30, 18, 38];
+            rawColWidths.forEach((w, i) => { wsRaw.getColumn(i + 1).width = w; });
             totalSheetsAdded++;
 
-            const fileName = `BML_All_Data_${startVal}_to_${endVal}.xlsx`;
-            XLSX.writeFile(wb, fileName);
+            // 3. เขียนไฟล์และส่งออก (ดาวน์โหลด หรือ ส่งผ่านอีเมล)
+            const buffer = await wb.xlsx.writeBuffer();
+            const fileName = `BML_QM_Report_${startVal}_to_${endVal}.xlsx`;
+            const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-            try {
-                await sendLogToBackend(`All_Data (${startVal} ถึง ${endVal})`, "excel_all_sheets_with_raw", "download", "");
-            } catch (logErr) {
-                console.error("Log error:", logErr);
+            if (method === 'download') {
+                const blob = new Blob([buffer], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                try {
+                    await sendLogToBackend(`QM_All_Report (${startVal} ถึง ${endVal})`, "excel_qm_all", "download", "");
+                } catch (logErr) { console.error("Log error:", logErr); }
+
+                alert(`✅ ดาวน์โหลดรายงานครบชุดสำเร็จ! (${totalSheetsAdded} Sheet พร้อมกราฟและ Raw Log)`);
+            } else {
+                showLoading("📧 กำลังแนบไฟล์และส่งอีเมลไปยัง " + email + " ...");
+                const excelBase64 = arrayBufferToBase64(buffer);
+                await sendLogToBackend(
+                    `QM_All_Report (${startVal} ถึง ${endVal})`,
+                    "excel_qm_all",
+                    "email",
+                    email,
+                    excelBase64,
+                    mimeType,
+                    fileName
+                );
+                alert(`✅ ส่งรายงานครบชุดไปยังอีเมล ${email} เรียบร้อยแล้วครับ!`);
             }
-
-            alert(`✅ ส่งออกไฟล์ Excel สำเร็จ! (${totalSheetsAdded} Sheet รวม Raw Log ทั้งหมด)`);
         } catch (e) {
-            alert("❌ เกิดข้อผิดพลาดในการส่งออกข้อมูลทั้งหมด: " + e.message);
+            console.error(e);
+            alert("❌ เกิดข้อผิดพลาดในการสร้างรายงาน: " + e.message);
         }
         hideLoading();
     }
@@ -747,7 +1341,7 @@
             return;
         }
 
-        showLoading("กำลังสร้างไฟล์และบันทึกประวัติ...");
+        showLoading("⏳ กำลังสร้างไฟล์และบันทึกประวัติ...");
         try {
             if (format === 'pdf') {
                 document.getElementById('report-title').style.display = 'block';
@@ -774,7 +1368,7 @@
                 let dataDatasets = activeDatasets.filter(ds => !ds.isLimitLine);
 
                 let ws_data = [];
-                let headers = ["เวลา (Timestamp)"];
+                let headers = ["วันที่ / รอบเวลา"];
                 dataDatasets.forEach(ds => headers.push(ds.label));
                 ws_data.push(headers);
                 
