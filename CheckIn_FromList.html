@@ -40,10 +40,59 @@
         .view-section { display: none; }
         .active-view { display: block; animation: fadeIn 0.4s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* แถบควบคุมการ Sort (Console Style) */
+        .sort-bar {
+            background: #FFFFFF;
+            padding: 14px;
+            border-radius: 10px;
+            border: 2px solid #E2E8F0;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .sort-col { flex: 1; min-width: 140px; }
+        .sort-col label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .sort-col select {
+            width: 100%;
+            padding: 9px 10px;
+            border: 2px solid #E2E8F0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #0F172A;
+            background-color: #F8FAFC;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+        .sort-col select:focus {
+            border-color: #38BDF8;
+            background-color: #FFFFFF;
+            outline: none;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+        }
         
-        table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 15px; font-size: 0.9rem; background-color: #FFFFFF; border-radius: 8px; overflow: hidden; border: 1px solid #E2E8F0; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 10px; font-size: 0.9rem; background-color: #FFFFFF; border-radius: 8px; overflow: hidden; border: 1px solid #E2E8F0; }
         th, td { padding: 12px 10px; border-bottom: 1px solid #E2E8F0; text-align: left; color: #334155; }
-        th { background-color: #0F172A; color: #FFFFFF; border-bottom: none; font-weight: 600; letter-spacing: 0.5px;}
+        th { background-color: #0F172A; color: #FFFFFF; border-bottom: none; font-weight: 600; letter-spacing: 0.5px; }
+        th.sortable { cursor: pointer; user-select: none; transition: background-color 0.2s ease; white-space: nowrap; }
+        th.sortable:hover { background-color: #1E293B; color: #38BDF8; }
+        th.sortable.active-sort { color: #38BDF8; border-bottom: 2px solid #10B981; }
+        .sort-icon { font-size: 0.75rem; margin-left: 4px; opacity: 0.55; }
+        th.sortable.active-sort .sort-icon { opacity: 1; color: #10B981; }
+
         tr:last-child td { border-bottom: none; }
         tr.course-row { cursor: pointer; transition: all 0.2s ease; }
         tr.course-row:hover { background-color: #F0F9FF; }
@@ -102,11 +151,38 @@
             <div id="view-course-list" class="view-section active-view">
                 <button class="btn-secondary" style="width:auto;" onclick="goToMainMenu()">⬅️ กลับหน้าหลัก</button>
                 <h3 style="color:#0F172A; font-weight:800;">📅 รายการการสื่อสาร / อบรม</h3>
-                <p style="font-size: 0.9rem; color: #64748B;">* คลิกที่หัวข้อที่คุณต้องการลงนามรับทราบ</p>
+                <p style="font-size: 0.9rem; color: #64748B;">* คลิกที่หัวข้อที่คุณต้องการลงนามรับทราบ หรือคลิกหัวตารางเพื่อเรียงลำดับ</p>
                 
+                <!-- แถบเลือก Sort -->
+                <div class="sort-bar">
+                    <div class="sort-col">
+                        <label for="sort-by">เรียงตาม (Sort By)</label>
+                        <select id="sort-by" onchange="applySortFromControls()">
+                            <option value="datetime">🕒 วันที่-เวลา</option>
+                            <option value="instructor">👤 ผู้จัด/ผู้สอน</option>
+                            <option value="topic">📘 หัวข้อ (Course)</option>
+                            <option value="code">🏷️ รหัสคอร์ส</option>
+                        </select>
+                    </div>
+                    <div class="sort-col">
+                        <label for="sort-order">ลำดับ (Order)</label>
+                        <select id="sort-order" onchange="applySortFromControls()">
+                            <option value="desc">⬇️ มากไปน้อย (Desc / ใหม่→เก่า)</option>
+                            <option value="asc">⬆️ น้อยไปมาก (Asc / เก่า→ใหม่)</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div style="overflow-x: auto;">
                     <table id="course-list-table">
-                        <thead><tr><th>วันที่-เวลา</th><th>รหัส</th><th>หัวข้อ</th><th>ผู้จัด/ผู้สอน</th></tr></thead>
+                        <thead>
+                            <tr>
+                                <th class="sortable" id="th-datetime" onclick="sortByHeader('datetime')">วันที่-เวลา <span class="sort-icon" id="icon-datetime">▼</span></th>
+                                <th class="sortable" id="th-code" onclick="sortByHeader('code')">รหัส <span class="sort-icon" id="icon-code">⇅</span></th>
+                                <th class="sortable" id="th-topic" onclick="sortByHeader('topic')">หัวข้อ <span class="sort-icon" id="icon-topic">⇅</span></th>
+                                <th class="sortable" id="th-instructor" onclick="sortByHeader('instructor')">ผู้จัด/ผู้สอน <span class="sort-icon" id="icon-instructor">⇅</span></th>
+                            </tr>
+                        </thead>
                         <tbody></tbody>
                     </table>
                 </div>
@@ -146,6 +222,9 @@
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwqF92ZskKUgd398CIP0Np1yEYozv4_ew7wJ9IicnEtDCxefZb4zVTGAxo-7WB9zxIT/exec";
         
         let currentUser = { id: "", name: "", role: "" };
+        let allCourses = [];
+        let displayedCourses = [];
+        let currentSort = { field: "datetime", order: "desc" };
 
         function showOverlay(text) { document.getElementById('overlay-text').innerText = text; document.getElementById('overlay').style.display = 'flex'; }
         function hideOverlay() { document.getElementById('overlay').style.display = 'none'; }
@@ -166,6 +245,46 @@
         function sendLog(actionName, detailsStr) {
             if(!currentUser.id) return;
             fetch(`${SCRIPT_URL}?action=logActivity&empId=${currentUser.id}&activity=${encodeURIComponent(actionName)}&details=${encodeURIComponent(detailsStr)}`).catch(()=>{});
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        // แปลงวันที่ (dd/MM/yyyy) และเวลา (HH:mm) เป็นตัวเลข Timestamp เพื่อเรียงลำดับอย่างแม่นยำ
+        function parseDateTimeValue(dateStr, timeStr) {
+            let year = 0, month = 1, day = 1, hours = 0, minutes = 0;
+            const dStr = String(dateStr || "").trim();
+            const tStr = String(timeStr || "").trim();
+
+            const dmy = dStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            const ymd = dStr.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+
+            if (dmy) {
+                day = parseInt(dmy[1], 10);
+                month = parseInt(dmy[2], 10);
+                year = parseInt(dmy[3], 10);
+            } else if (ymd) {
+                year = parseInt(ymd[1], 10);
+                month = parseInt(ymd[2], 10);
+                day = parseInt(ymd[3], 10);
+            } else {
+                const parsed = Date.parse(dStr);
+                if (!isNaN(parsed)) return parsed;
+            }
+
+            const timeMatch = tStr.match(/(\d{1,2}):(\d{2})/);
+            if (timeMatch) {
+                hours = parseInt(timeMatch[1], 10);
+                minutes = parseInt(timeMatch[2], 10);
+            }
+
+            return new Date(year, month - 1, day, hours, minutes).getTime();
         }
 
         window.onload = function() {
@@ -191,30 +310,103 @@
                 const res = await fetch(`${SCRIPT_URL}?action=getCourseList`);
                 const data = await res.json();
                 if(data.success) {
-                    const tbody = document.querySelector('#course-list-table tbody');
-                    tbody.innerHTML = "";
-                    if(data.courses.length === 0) {
-                        tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; padding: 20px;'>ยังไม่มีข้อมูลการสื่อสารในระบบ</td></tr>";
-                    } else {
-                        data.courses.forEach(c => {
-                            tbody.innerHTML += `
-                            <tr class="course-row" onclick="selectCourse('${c.code}', '${c.topic}', '${c.instructor}')">
-                                <td>${c.date}<br><small style="color:#64748B;">${c.time} น.</small></td>
-                                <td style="font-weight:bold; color:#1D4ED8;">${c.code}</td>
-                                <td>${c.topic}</td>
-                                <td>${c.instructor}</td>
-                            </tr>`;
-                        });
-                    }
+                    allCourses = (data.courses || []).map((c, idx) => ({
+                        ...c,
+                        _originalIndex: idx,
+                        _timestamp: parseDateTimeValue(c.date, c.time)
+                    }));
+                    renderCourseTable();
                 } else { alert("เกิดข้อผิดพลาดในการดึงข้อมูล"); }
             } catch(e) { alert("เชื่อมต่อล้มเหลว"); }
             hideOverlay();
         }
 
-        function selectCourse(code, topic, instructor) {
-            document.getElementById('s-code').value = code;
-            document.getElementById('s-topic').innerText = topic;
-            document.getElementById('s-instructor').innerText = instructor;
+        // เมื่อเปลี่ยนค่าจาก Dropdown
+        function applySortFromControls() {
+            currentSort.field = document.getElementById('sort-by').value;
+            currentSort.order = document.getElementById('sort-order').value;
+            renderCourseTable();
+        }
+
+        // เมื่อคลิกที่หัวตาราง
+        function sortByHeader(field) {
+            if (currentSort.field === field) {
+                currentSort.order = (currentSort.order === 'asc') ? 'desc' : 'asc';
+            } else {
+                currentSort.field = field;
+                // ถ้าคลิกวันที่-เวลา ให้เริ่มจากใหม่ไปเก่า (desc) แต่ถ้าเป็นข้อความให้เริ่มจาก ก-ฮ / A-Z (asc)
+                currentSort.order = (field === 'datetime') ? 'desc' : 'asc';
+            }
+
+            // ซิงก์ค่ากลับไปที่ Dropdown
+            document.getElementById('sort-by').value = currentSort.field;
+            document.getElementById('sort-order').value = currentSort.order;
+            renderCourseTable();
+        }
+
+        function updateSortIndicators() {
+            const fields = ['datetime', 'code', 'topic', 'instructor'];
+            fields.forEach(f => {
+                const th = document.getElementById(`th-${f}`);
+                const icon = document.getElementById(`icon-${f}`);
+                if (!th || !icon) return;
+
+                if (f === currentSort.field) {
+                    th.classList.add('active-sort');
+                    icon.innerText = (currentSort.order === 'asc') ? '▲' : '▼';
+                } else {
+                    th.classList.remove('active-sort');
+                    icon.innerText = '⇅';
+                }
+            });
+        }
+
+        function renderCourseTable() {
+            updateSortIndicators();
+
+            const tbody = document.querySelector('#course-list-table tbody');
+            tbody.innerHTML = "";
+
+            if (allCourses.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='4' style='text-align:center; padding: 20px;'>ยังไม่มีข้อมูลการสื่อสารในระบบ</td></tr>";
+                return;
+            }
+
+            const dir = (currentSort.order === 'asc') ? 1 : -1;
+            const field = currentSort.field;
+
+            displayedCourses = [...allCourses].sort((a, b) => {
+                let cmp = 0;
+                if (field === 'datetime') {
+                    cmp = a._timestamp - b._timestamp;
+                } else {
+                    const valA = String(a[field] || "").trim();
+                    const valB = String(b[field] || "").trim();
+                    cmp = valA.localeCompare(valB, 'th', { numeric: true, sensitivity: 'base' });
+                }
+
+                // ถ้าค่าเท่ากัน ให้เรียงตามลำดับเดิมเพื่อไม่ให้แถวสลับไปมา
+                if (cmp === 0) return a._originalIndex - b._originalIndex;
+                return cmp * dir;
+            });
+
+            displayedCourses.forEach((c, index) => {
+                tbody.innerHTML += `
+                <tr class="course-row" onclick="selectCourseByIndex(${index})">
+                    <td>${escapeHtml(c.date)}<br><small style="color:#64748B;">${escapeHtml(c.time)} น.</small></td>
+                    <td style="font-weight:bold; color:#1D4ED8;">${escapeHtml(c.code)}</td>
+                    <td>${escapeHtml(c.topic)}</td>
+                    <td>${escapeHtml(c.instructor)}</td>
+                </tr>`;
+            });
+        }
+
+        function selectCourseByIndex(index) {
+            const c = displayedCourses[index];
+            if (!c) return;
+            document.getElementById('s-code').value = c.code;
+            document.getElementById('s-topic').innerText = c.topic;
+            document.getElementById('s-instructor').innerText = c.instructor;
             switchView('view-confirm-signin'); 
         }
 
