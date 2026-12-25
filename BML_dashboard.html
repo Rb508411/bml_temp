@@ -3,88 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - SmartLab SmartTemp v.2</title>
-
+    <title>Dashboard อุณหภูมิและความชื้น</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
     <style>
-        
-        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #eaf2f8; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
         .container { width: 100%; max-width: 900px; background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.1); margin-bottom: 20px; }
-        h1 { text-align: center; color: #f0f4f8; margin-top: 0; margin-bottom: 0}
+        h1 { text-align: center; color: #2c3e50; margin-top: 0; }
         
         .controls, .export-controls { display: flex; gap: 15px; flex-wrap: wrap; background-color: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px; align-items: center; }
-        select, input[type="email"] { padding: 10px; border-radius: 5px; border: 1px solid #bdc3c7; font-size: 1rem; flex: 1; min-width: 150px; }
+        .export-all-controls { display: flex; gap: 12px; flex-wrap: wrap; background-color: #eaf2f8; border-left: 4px solid #00338D; padding: 15px; border-radius: 8px; margin-bottom: 20px; align-items: center; }
+        
+        select, input[type="email"], input[type="date"] { padding: 10px; border-radius: 5px; border: 1px solid #bdc3c7; font-size: 1rem; flex: 1; min-width: 140px; font-family: inherit; }
         .btn-export { background-color: #27ae60; color: white; border: none; padding: 10px 20px; font-size: 1rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.3s; }
         .btn-export:hover { background-color: #219150; }
- 
-        .btn-summary { background-color: #e67e22; } .btn-summary:hover { background-color: #d35400; }
-        .btn-map { background-color: #16a085; } .btn-map:hover { background-color: #117a65; }
-
+        .btn-export-all { background-color: #00338D; color: white; border: none; padding: 10px 20px; font-size: 1rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.3s; }
+        .btn-export-all:hover { background-color: #001f5c; }
+        
+        /* ปรับความสูงกราฟจาก 50vh เป็น 65vh */
         .chart-container { position: relative; height: 65vh; width: 100%; margin-bottom: 20px; }
         #loading { text-align: center; color: #e67e22; font-weight: bold; font-size: 1.2rem; display: none; margin: 20px 0; }
         
         .data-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; text-align: center; }
-        .data-table th { background-color: #00338D; color: white; padding: 10px; border: 1px solid #bdc3c7; }
+        .data-table th { background-color: #34495e; color: white; padding: 10px; border: 1px solid #bdc3c7; }
         .data-table td { padding: 8px; border: 1px solid #bdc3c7; }
         .data-table tr:nth-child(even) { background-color: #f9f9f9; }
 
-        .controls { display: flex; gap: 15px; flex-wrap: wrap; background-color: #eaf2f8; padding: 15px; border-radius: 8px; margin-bottom: 20px; align-items: center; justify-content: center;}
-        .controls label { font-weight: bold; color: #2980b9; }
-
-        /* ป้องกันการตัดหน้ากระดาษขาดครึ่งบรรทัด และให้พยายามดึงหัวตารางซ้ำ */
-        .data-table thead { display: table-header-group; }
-        .data-table tr { page-break-inside: avoid; }
+        /* สไตล์สำหรับปุ่มนำทาง (Navigation) */
+        .nav-buttons { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+        .nav-btn { text-decoration: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; color: white; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn-home { background-color: #34495e; } .btn-home:hover { background-color: #2c3e50; }
+        .btn-summary { background-color: #e67e22; } .btn-summary:hover { background-color: #d35400; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <div style="text-align: center; padding-top: 10px; margin-bottom: 15px;">
-        <img src="https://storage.googleapis.com/nh-uat-corp/2024/6/update_N_Health_d5a05fd0a9/update_N_Health_d5a05fd0a9.png" alt="N Health Logo" style="max-height: 70px; width: auto; object-fit: contain;">
-    </div>
 
-    <style>
-        .header { background: linear-gradient(135deg, #00338D, #34495e); color: white; padding: 10px; text-align: center; }
-        .menu-link-btn { color: white !important; padding: 10px 15px; border-radius: 6px; text-decoration: none; font-size: 0.95rem; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); transition: all 0.3s ease; }
-        .menu-btn-map { background-color: #00338D; } .menu-btn-map:hover { background-color: #001f5c; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-        .menu-btn-main { background-color: #2c3e50; } .menu-btn-main:hover { background-color: #939393; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-        .menu-btn-dash { background-color: #3498db; } .menu-btn-dash:hover { background-color: #2980b9; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-        .menu-btn-sum { background-color: #e67e22; } .menu-btn-sum:hover { background-color: #d35400; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-        .menu-btn-frost { background-color: #3a2dec; } .menu-btn-frost:hover { background-color: #595beb; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-    </style>
-
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background-color: #f8f9fa; padding: 10px; border-radius: 8px; border-left: 4px solid #00338D; flex-wrap: wrap; gap: 10px;">
-        <h3 style="margin-top:0; margin-bottom:0; color: #2c3e50;">เลือกหน้าต่าง</h3>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a href="https://rb508411.github.io/bml_temp/BML_map.html" target="_blank" class="menu-link-btn menu-btn-map">🗺️ ผังห้อง</a>
-            <a href="https://rb508411.github.io/bml_temp/TempBML.html" target="_blank" class="menu-link-btn menu-btn-main">🏠 หน้าหลัก</a>
-            <a href="https://rb508411.github.io/bml_temp/Summarize_BML.html" target="_blank" class="menu-link-btn menu-btn-sum">📝 รายงานสรุป</a>
-            <a href="https://rb508411.github.io/bml_temp/BML_defrost.html" target="_blank" class="menu-link-btn menu-btn-frost">❄️ กิจกรรมตู้เย็น</a>
-        </div>
+    <div class="nav-buttons">
+        <a href="https://rb508411.github.io/bml_temp/TempBML.html" class="nav-btn btn-home">🏠 กลับหน้าบันทึกหลัก</a>
+        <a href="https://rb508411.github.io/bml_temp/Summarize_BML.html" class="nav-btn btn-summary">📝 ไปหน้ารายงานสรุป</a>
     </div>
+    <h1>📊 Dashboard อุณหภูมิและความชื้น</h1>
 
-    <div id="user-profile" style="text-align: center; background-color: #eaf2f8; padding: 8px; border-radius: 6px; color: #2c3e50; font-size: 0.95rem; margin-bottom: 20px; display: none;">
-        👤 เข้าสู่ระบบโดย: <strong id="display-name" style="color: #2980b9;"></strong>
-    </div>
-
-    <div class="header">
-        <h1>📊 Dashboard อุณหภูมิและความชื้น<br><small style="font-weight:normal; font-size:1rem;">Molecular Laboratory</small></h1>
-    </div>
-    
     <div class="controls">
-        <div style="display: flex; gap: 10px; align-items: center; width: 100%; margin-bottom: 10px; flex-wrap: wrap;">
-            <label style="font-weight: bold; color: #2c3e50;">📅 ข้อมูลตั้งแต่:</label>
-            <input type="date" id="startDate" onchange="renderChart()" style="padding: 8px; border-radius: 5px; border: 1px solid #bdc3c7;">
-            <label style="font-weight: bold; color: #2c3e50;">ถึง:</label>
-            <input type="date" id="endDate" onchange="renderChart()" style="padding: 8px; border-radius: 5px; border: 1px solid #bdc3c7;">
-            <span style="font-size: 0.85rem; color: #EA2839;">*ดึงย้อนหลังได้สูงสุด 3 เดือน</span>
-        </div>
-        
         <select id="viewType" onchange="updateSubFilter()">
             <option value="room_temp">🌡️ ดูอุณหภูมิห้อง (รายห้อง)</option>
             <option value="room_hum">💧 ดูความชื้นห้อง (รายห้อง)</option>
@@ -98,7 +61,7 @@
     </div>
 
     <div class="export-controls">
-        <h4 style="margin:0; color:#34495e;">📤 ส่งออก:</h4>
+        <h4 style="margin:0; color:#34495e;">📤 ส่งออก (หน้าจอนี้):</h4>
         <select id="export-format">
             <option value="pdf">PDF (Chart and Raw data)</option>
             <option value="excel">Excel (Raw data)</option>
@@ -111,20 +74,21 @@
         <button class="btn-export" onclick="handleExport()">ส่งออกข้อมูล</button>
     </div>
 
+    <!-- ส่วนใหม่: ส่งออกข้อมูลทั้งหมดในไฟล์เดียว แยก Sheet ตามชนิดอุปกรณ์ -->
+    <div class="export-all-controls">
+        <h4 style="margin:0; color:#00338D; width: 100%;">📦 ส่งออกข้อมูลทั้งหมด (ไฟล์ Excel เดียว แยก Sheet ตามชนิดอุปกรณ์):</h4>
+        <label for="export-all-start" style="font-weight:bold; color:#2c3e50;">ตั้งแต่:</label>
+        <input type="date" id="export-all-start">
+        <label for="export-all-end" style="font-weight:bold; color:#2c3e50;">ถึง:</label>
+        <input type="date" id="export-all-end">
+        <button class="btn-export-all" onclick="exportAllByDateRange()">📥 Export Excel ทั้งหมด</button>
+    </div>
+
     <div id="loading">⏳ กำลังประมวลผล...</div>
     
     <div id="export-content" style="padding: 10px; background: white;">
-        <h3 id="report-title" style="text-align: center; display: none; color: #2c3e50; margin-bottom: 20px;">รายงานข้อมูล</h3>
-
-        <div id="ai-prediction-container" style="display: none; background-color: #fdf2e9; border-left: 5px solid #e67e22; padding: 15px; margin-bottom: 15px; border-radius: 8px;">
-            <h4 style="margin-top: 0; color: #d35400; margin-bottom: 10px;">🤖 AI Predictive Alert (ระบบคาดการณ์แนวโน้มความผิดปกติ)</h4>
-            <ul id="ai-prediction-list" style="margin: 0; padding-left: 20px; font-size: 0.95rem; color: #34495e;"></ul>
-        </div>
-
-        <div class="chart-container" style="position: relative;">
-            <button onclick="resetZoom()" id="btn-reset-zoom" style="position: absolute; top: 10px; right: 10px; z-index: 10; padding: 6px 12px; background-color: #34495e; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); display: none;">
-                🔍 คืนค่ามุมมอง (Reset Zoom)
-            </button>
+        <h3 id="report-title" style="text-align: center; display: none; color: #2c3e50;">รายงานข้อมูล</h3>
+        <div class="chart-container">
             <canvas id="myChart"></canvas>
         </div>
         <div id="data-table-container" style="overflow-x: auto;"></div>
@@ -134,36 +98,6 @@
 <script>
     // *** ให้นำ URL ของ Google Apps Script มาใส่ตรงนี้ ***
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwWYzohslXOIFKacZ_4UcFQrJ5WL_FE8FWuresqT3_TkpciFBrGXM_wIY1a2l5A5TE/exec";
-
-    function checkLoginExpiration() {
-        const savedUser = localStorage.getItem('lab_logged_in_user');
-        const savedTime = localStorage.getItem('lab_login_timestamp');
-        
-        if (savedUser && savedTime) {
-            const now = Date.now();
-            const ONE_HOUR = 60 * 60 * 1000; // 1 ชั่วโมง
-            
-            if (now - parseInt(savedTime) > ONE_HOUR) {
-                localStorage.removeItem('lab_logged_in_user');
-                localStorage.removeItem('lab_login_timestamp');
-                
-                alert("⏱️ เซสชันหมดอายุ (เกิน 1 ชั่วโมง) ระบบจะพากลับไปหน้าเข้าสู่ระบบครับ");
-                window.location.href = "https://rb508411.github.io/bml_temp/TempBML.html"; 
-                return false;
-            }
-            return true;
-        }
-        
-        alert("🔒 คุณยังไม่ได้เข้าสู่ระบบ กรุณาเข้าสู่ระบบผ่านหน้าหลักก่อนครับ");
-        window.location.href = "https://rb508411.github.io/bml_temp/TempBML.html";
-        return false;
-    }
-
-
-
-
-
-
     let currentUser = localStorage.getItem('lab_logged_in_user') || "ไม่ระบุตัวตน";
     
     let rawData = [];
@@ -176,31 +110,48 @@
     
     const colorPalette = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#34495e', '#ff6b81', '#7bed9f'];
 
-    async function loadData() {
+    function initDefaultExportDates() {
         const today = new Date();
-        const thirtyDaysAgo = new Date(); thirtyDaysAgo.setDate(today.getDate() - 30);
-        const threeMonthsAgo = new Date(); threeMonthsAgo.setMonth(today.getMonth() - 3);
-
-        const formatDate = (date) => {
-            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-        };
-
-        const startDateEl = document.getElementById('startDate');
-        const endDateEl = document.getElementById('endDate');
+        const formatYMD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const oneMonthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
         
-        startDateEl.value = formatDate(thirtyDaysAgo);
-        endDateEl.value = formatDate(today);
-        startDateEl.min = formatDate(threeMonthsAgo);
-        startDateEl.max = formatDate(today);
-        endDateEl.max = formatDate(today);
+        document.getElementById('export-all-end').value = formatYMD(today);
+        document.getElementById('export-all-start').value = formatYMD(oneMonthAgo);
+    }
 
+    function parseTimestamp(ts) {
+        if (!ts) return null;
+        let d = new Date(ts);
+        if (!isNaN(d.getTime())) return d;
+        // รองรับกรณีรูปแบบ DD/MM/YYYY HH:mm:ss
+        const match = String(ts).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+        if (match) {
+            return new Date(
+                parseInt(match[3]), parseInt(match[2]) - 1, parseInt(match[1]),
+                parseInt(match[4] || 0), parseInt(match[5] || 0), parseInt(match[6] || 0)
+            );
+        }
+        return null;
+    }
+
+    function getEquipmentCategory(eqName) {
+        const lower = String(eqName).toLowerCase();
+        if (lower.includes("-70")) return "ตู้เย็น -70 C";
+        if (lower.includes("-30")) return "ตู้เย็น -30 C";
+        if (lower.includes("-20")) return "ตู้เย็น -20 C";
+        if (lower.includes("ตู้เย็น")) return "ตู้เย็น 2-8 C";
+        return "อุปกรณ์อื่นๆ";
+    }
+
+    async function loadData() {
+        initDefaultExportDates();
         showLoading("กำลังดึงข้อมูลจากฐานข้อมูล...");
         try {
             const res = await fetch(`${SCRIPT_URL}?action=getDashboardData`);
             rawData = await res.json();
             processFilters();
         } catch (e) {
-            alert("ดึงข้อมูลไม่สำเร็จ ลองใหม่ครับ");
+            alert("ดึงข้อมูลไม่สำเร็จ กรุณาลองใหม่ครับ");
         }
         hideLoading();
     }
@@ -237,7 +188,7 @@
         } else if (viewType === 'equip') {
             options = Array.from(equipments).sort();
         } else if (viewType === 'group') {
-            options = ["อุณหภูมิห้องทั้งหมด", "ความชื้นห้องทั้งหมด", "ตู้เย็น", "ตู้เย็น -20 °C", "ตู้เย็น -30 °C", "ตู้เย็น -70 °C"];
+            options = ["อุณหภูมิห้องทั้งหมด", "ความชื้นห้องทั้งหมด", "ตู้เย็น (2-8 °C)", "ตู้เย็น -20 °C", "ตู้เย็น -30 °C", "ตู้เย็น -70 °C"];
         }
 
         options.forEach(opt => {
@@ -255,105 +206,43 @@
         const selectedTarget = document.getElementById('subFilter').value;
         if (!selectedTarget) return;
 
-        const sVal = document.getElementById('startDate').value;
-        const eVal = document.getElementById('endDate').value;
-        if (!sVal || !eVal) return;
-
-        const sParts = sVal.split('-');
-        const sDate = new Date(sParts[0], sParts[1] - 1, sParts[2], 0, 0, 0, 0);
-        const eParts = eVal.split('-');
-        const eDate = new Date(eParts[0], eParts[1] - 1, eParts[2], 23, 59, 59, 999);
-
-        const parseTimestamp = (ts) => {
-            if (!ts) return null;
-            let d = new Date(ts);
-            if (!isNaN(d.getTime())) return d;
-            if (typeof ts === 'string' && ts.includes('/')) {
-                let parts = ts.split(/[\s/:]+/);
-                if (parts.length >= 3) {
-                    return new Date(parts[2], parts[1] - 1, parts[0], parts[3] || 0, parts[4] || 0, parts[5] || 0);
-                }
-            }
-            return null;
-        };
-
-        let filteredData = rawData.filter(row => {
-            let d = parseTimestamp(row.timestamp);
-            if (!d) return false;
-            return d.getTime() >= sDate.getTime() && d.getTime() <= eDate.getTime();
-        });
-
         currentLabels = [];
         activeDatasets = [];
         
         let tempTimestamps = new Set();
         let groupedData = {}; 
 
-        const getSessionKey = (timestamp) => {
-            let d = parseTimestamp(timestamp);
-            if (!d) return "Unknown";
-            let yyyy = d.getFullYear();
-            let mm = String(d.getMonth() + 1).padStart(2, '0');
-            let dd = String(d.getDate()).padStart(2, '0');
-            let hour = d.getHours();
-            let session = (hour < 12) ? "6AM-12" : "3PM-11PM";
-            return `${yyyy}-${mm}-${dd} (${session})`;
-        };
-
         let globalLimits = null;
-        let fixedYMin = null; // 📍 ตัวแปรใหม่สำหรับล็อกแกน Y ต่ำสุด
-        let fixedYMax = null; // 📍 ตัวแปรใหม่สำหรับล็อกแกน Y สูงสุด
         let lowerTarget = selectedTarget.toLowerCase();
         
-        if (viewType === 'room_temp' || selectedTarget === "อุณหภูมิห้องทั้งหมด") {
-            globalLimits = { min: 18, max: 25 };
-            fixedYMin = 10; fixedYMax = 35;
-        }
-        else if (viewType === 'room_hum' || selectedTarget === "ความชื้นห้องทั้งหมด") {
-            globalLimits = { min: 20, max: 60 };
-            fixedYMin = 10; fixedYMax = 80;
-        }
-        else if (lowerTarget.includes("-70")) {
-            globalLimits = { min: -75, max: -65 };
-            fixedYMin = -85; fixedYMax = -25; // 📍 ล็อกแกน Y สำหรับตู้ -70
-        }
-        else if (lowerTarget.includes("-30")) {
-            globalLimits = { min: -40, max: -20 };
-            fixedYMin = -40; fixedYMax = 20;  // 📍 ล็อกแกน Y สำหรับตู้ -30
-        }
-        else if (lowerTarget.includes("-20")) {
-            globalLimits = { min: -35, max: -15 };
-            fixedYMin = -40; fixedYMax = 0;   // 📍 ล็อกแกน Y สำหรับตู้ -20
-        }
-        else if (lowerTarget.includes("ตู้เย็น")) {
-            globalLimits = { min: 2, max: 8 };
-            fixedYMin = -5; fixedYMax = 25;    // 📍 ล็อกแกน Y สำหรับตู้เย็นปกติ (2-8)
-        }
+        if (viewType === 'room_temp' || selectedTarget === "อุณหภูมิห้องทั้งหมด") globalLimits = { min: 18, max: 25 };
+        else if (viewType === 'room_hum' || selectedTarget === "ความชื้นห้องทั้งหมด") globalLimits = { min: 20, max: 60 };
+        else if (lowerTarget.includes("-70")) globalLimits = { min: -75, max: -65 };
+        else if (lowerTarget.includes("-20")) globalLimits = { min: -35, max: -15 };
+        else if (lowerTarget.includes("-30")) globalLimits = { min: -40, max: -20 };
+        else if (lowerTarget.includes("ตู้เย็น")) globalLimits = { min: 2, max: 8 };
 
         if (viewType === 'room_temp') {
-            filteredData.forEach(row => {
+            rawData.forEach(row => {
                 if (row.room === selectedTarget) {
-                    let tsKey = getSessionKey(row.timestamp);
-                    tempTimestamps.add(tsKey);
+                    tempTimestamps.add(row.timestamp);
                     if (!groupedData['อุณหภูมิห้อง (°C)']) groupedData['อุณหภูมิห้อง (°C)'] = {};
-                    groupedData['อุณหภูมิห้อง (°C)'][tsKey] = row.rTemp;
+                    groupedData['อุณหภูมิห้อง (°C)'][row.timestamp] = row.rTemp;
                 }
             });
         } 
         else if (viewType === 'room_hum') {
-            filteredData.forEach(row => {
+            rawData.forEach(row => {
                 if (row.room === selectedTarget) {
-                    let tsKey = getSessionKey(row.timestamp);
-                    tempTimestamps.add(tsKey);
+                    tempTimestamps.add(row.timestamp);
                     if (!groupedData['ความชื้น (%)']) groupedData['ความชื้น (%)'] = {};
-                    groupedData['ความชื้น (%)'][tsKey] = row.rHum;
+                    groupedData['ความชื้น (%)'][row.timestamp] = row.rHum;
                 }
             });
         }
         else if (viewType === 'equip') {
-            filteredData.forEach(row => {
+            rawData.forEach(row => {
                 if (row.equipments && row.equipments !== '-') {
-                    let tsKey = getSessionKey(row.timestamp);
                     if (row.equipments.includes('=')) {
                         let items = row.equipments.split(',');
                         items.forEach(item => {
@@ -361,10 +250,10 @@
                             if (parts.length === 2 && parts[0].trim() === selectedTarget) {
                                 let val = parseFloat(parts[1].replace('°C', '').trim());
                                 if (!isNaN(val)) {
-                                    tempTimestamps.add(tsKey);
+                                    tempTimestamps.add(row.timestamp);
                                     let colName = `อุณหภูมิ ${selectedTarget} (°C)`;
                                     if (!groupedData[colName]) groupedData[colName] = {};
-                                    groupedData[colName][tsKey] = val;
+                                    groupedData[colName][row.timestamp] = val;
                                 }
                             }
                         });
@@ -372,27 +261,27 @@
                         let rawVal = row.equipTemp || row['Equipments Temp'] || row.equipmentsTemp;
                         let val = parseFloat(rawVal);
                         if (!isNaN(val)) {
-                            tempTimestamps.add(tsKey);
+                            tempTimestamps.add(row.timestamp);
                             let colName = `อุณหภูมิ ${selectedTarget} (°C)`;
                             if (!groupedData[colName]) groupedData[colName] = {};
-                            groupedData[colName][tsKey] = val;
+                            groupedData[colName][row.timestamp] = val;
                         }
                     }
                 }
             });
         } 
         else if (viewType === 'group') {
-            filteredData.forEach(row => {
-                let tsKey = getSessionKey(row.timestamp);
+            rawData.forEach(row => {
+                let ts = row.timestamp;
                 if (selectedTarget === "อุณหภูมิห้องทั้งหมด") {
-                    tempTimestamps.add(tsKey);
+                    tempTimestamps.add(ts);
                     if (!groupedData[row.room]) groupedData[row.room] = {};
-                    groupedData[row.room][tsKey] = row.rTemp;
+                    groupedData[row.room][ts] = row.rTemp;
                 } 
                 else if (selectedTarget === "ความชื้นห้องทั้งหมด") {
-                    tempTimestamps.add(tsKey);
+                    tempTimestamps.add(ts);
                     if (!groupedData[row.room]) groupedData[row.room] = {};
-                    groupedData[row.room][tsKey] = row.rHum;
+                    groupedData[row.room][ts] = row.rHum;
                 } 
                 else {
                     if (row.equipments && row.equipments !== '-') {
@@ -400,19 +289,16 @@
                             let val = parseFloat(String(eqValStr).replace('°C', '').trim());
                             let isMatch = false;
 
-                            if (selectedTarget === "ตู้เย็น -20 °C" && eqName.includes("-20")) isMatch = true;
+                            if (selectedTarget === "ตู้เย็น (2-8 °C)" && eqName.includes("ตู้เย็น") && !eqName.includes("-20") && !eqName.includes("-30") && !eqName.includes("-70")) isMatch = true;
+                            else if (selectedTarget === "ตู้เย็น -20 °C" && eqName.includes("-20")) isMatch = true;
                             else if (selectedTarget === "ตู้เย็น -30 °C" && eqName.includes("-30")) isMatch = true;
                             else if (selectedTarget === "ตู้เย็น -70 °C" && eqName.includes("-70")) isMatch = true;
-                            else if (selectedTarget === "ตู้เย็น" && eqName.includes("ตู้เย็น") && 
-                                                                !eqName.includes("-20") &&
-                                                                !eqName.includes("-30") &&
-                                                                !eqName.includes("-70")) isMatch = true;
 
                             if (isMatch && !isNaN(val)) {
-                                tempTimestamps.add(tsKey);
+                                tempTimestamps.add(ts);
                                 let colName = `${row.room}: ${eqName}`;
                                 if (!groupedData[colName]) groupedData[colName] = {};
-                                groupedData[colName][tsKey] = val;
+                                groupedData[colName][ts] = val;
                             }
                         };
 
@@ -433,18 +319,7 @@
             });
         }
 
-        currentLabels = Array.from(tempTimestamps).sort((a, b) => {
-            let dateA = a.split(' ')[0].split('-');
-            let dateB = b.split(' ')[0].split('-');
-            let timeA = new Date(dateA[0], dateA[1] - 1, dateA[2]).getTime();
-            let timeB = new Date(dateB[0], dateB[1] - 1, dateB[2]).getTime();
-            
-            if (timeA !== timeB) return timeA - timeB;
-            
-            let sessionA = a.includes("6AM-12") ? 0 : 1;
-            let sessionB = b.includes("6AM-12") ? 0 : 1;
-            return sessionA - sessionB;
-        });
+        currentLabels = Array.from(tempTimestamps).sort((a,b) => new Date(a) - new Date(b));
 
         let colorIdx = 0;
         for (let label in groupedData) {
@@ -463,61 +338,6 @@
                 limitRange: globalLimits
             });
             colorIdx++;
-        }
-
-        if (viewType !== 'group'){
-            let maDatasets = [];
-            activeDatasets.forEach(ds => {
-                if (!ds.isLimitLine) { 
-                    let maDataArray = [];
-                    for (let i = 0; i < currentLabels.length; i++) {
-                        if (ds.data[i] === null) {
-                            maDataArray.push(null);
-                            continue;
-                        }
-                        
-                        let curParts = currentLabels[i].split(' ')[0].split('-');
-                        let currentTime = new Date(curParts[0], curParts[1] - 1, curParts[2]).getTime();
-                        let sum = 0;
-                        let count = 0;
-                        
-                        for (let j = i; j >= 0; j--) {
-                            let pastParts = currentLabels[j].split(' ')[0].split('-');
-                            let pastTime = new Date(pastParts[0], pastParts[1] - 1, pastParts[2]).getTime();
-                            
-                            if (currentTime - pastTime <= 7 * 24 * 60 * 60 * 1000) {
-                                if (ds.data[j] !== null) {
-                                    sum += ds.data[j];
-                                    count++;
-                                }
-                            } else {
-                                break; 
-                            }
-                        }
-                        
-                        if (count > 0) {
-                            maDataArray.push(parseFloat((sum / count).toFixed(2)));
-                        } else {
-                            maDataArray.push(null);
-                        }
-                    }
-
-                    maDatasets.push({
-                        label: `ค่าเฉลี่ย 7 วัน (${ds.label})`,
-                        data: maDataArray,
-                        borderColor: '#bdc3c7', 
-                        borderWidth: 2,
-                        borderDash: [3, 3], 
-                        pointRadius: 0, 
-                        fill: false,
-                        tension: 0.3,
-                        spanGaps: true,
-                        isLimitLine: true 
-                    });
-                }
-            });
-            
-            activeDatasets.push(...maDatasets);
         }
 
         let limitsToAdd = [];
@@ -540,134 +360,33 @@
             });
         });
 
-    const aiContainer = document.getElementById('ai-prediction-container');
-        const aiList = document.getElementById('ai-prediction-list');
-        aiList.innerHTML = '';
-        let hasWarnings = false;
-
-        activeDatasets.forEach(ds => {
-            if (!ds.isLimitLine && ds.limitRange) {
-                let warning = analyzeTrend(ds.data, ds.limitRange, ds.label);
-                if (warning) {
-                    let li = document.createElement('li');
-                    li.innerHTML = warning;
-                    aiList.appendChild(li);
-                    hasWarnings = true;
-                }
-            }
-        });
-
-        if (hasWarnings) {
-            aiContainer.style.display = 'block';
-        } else {
-            aiContainer.style.display = 'none';
-        }
-
-        drawChart(fixedYMin, fixedYMax);
+        drawChart();
         renderDataTable();
-        
-        const reportTargetText = document.getElementById('report-title');
-        if (reportTargetText) reportTargetText.innerText = `รายงานผล: ${selectedTarget}`;
+        document.getElementById('report-title').innerText = `รายงานผล: ${selectedTarget}`;
     }
 
-    // ==========================================
-    // ML Algorithm: Simple Linear Regression
-    // ==========================================
-    function analyzeTrend(dataArray, limitRange, label) {
-        if (!limitRange || !dataArray) return null;
-        
-        let validPoints = [];
-        for(let i=0; i<dataArray.length; i++) {
-            if(dataArray[i] !== null) validPoints.push(dataArray[i]);
-        }
-        
-        if (validPoints.length < 5) return null; 
-        
-        let recentData = validPoints.slice(-10); 
-        let n = recentData.length;
-        let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
-        
-        recentData.forEach((y, x) => {
-            sumX += x;
-            sumY += y;
-            sumXY += x * y;
-            sumXX += x * x;
-        });
-        
-        let slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
-        let intercept = (sumY - slope * sumX) / n;
-        
-        let nextX = n + 2; 
-        let predictedY = (slope * nextX) + intercept;
-        
-        const significantSlope = 0.05;
-
-        if (slope > significantSlope && predictedY >= limitRange.max) {
-            return `📈 <b>${label}:</b> อุณหภูมิมีแนวโน้ม <span style="color:#e74c3c; font-weight:bold;">สูงขึ้นต่อเนื่อง</span> (พยากรณ์: ${predictedY.toFixed(2)}) อาจทะลุเกณฑ์ขีดจำกัดบน (${limitRange.max}) เร็วๆ นี้`;
-        }
-        if (slope < -significantSlope && predictedY <= limitRange.min) {
-            return `📉 <b>${label}:</b> อุณหภูมิมีแนวโน้ม <span style="color:#3498db; font-weight:bold;">ลดลงต่อเนื่อง</span> (พยากรณ์: ${predictedY.toFixed(2)}) อาจทะลุเกณฑ์ขีดจำกัดล่าง (${limitRange.min}) เร็วๆ นี้`;
-        }
-        return null;
-    }
-
-    function drawChart(yMin = null, yMax = null) {
+    function drawChart() {
         const ctx = document.getElementById('myChart').getContext('2d');
         if (myChart) myChart.destroy();
 
-        // 📍 สร้างโครงสร้าง Option ของกราฟ
-        let chartOptions = {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: { 
-                x: { ticks: { maxRotation: 45, minRotation: 45 } },
-                y: {} // เตรียมพื้นที่สำหรับแกน Y
-            },
-            animation: false,
-            plugins: {
-                zoom: {
-                    pan: { enabled: true, mode: 'x' },
-                    zoom: {
-                        wheel: { enabled: true },
-                        pinch: { enabled: true },
-                        mode: 'x',
-                        onZoomComplete: function() {
-                            document.getElementById('btn-reset-zoom').style.display = 'block';
-                        }
-                    }
-                }
-            }
-        };
-
-        // 📍 ถ้ามีการส่งค่าล็อกแกนมา (เป็นของตู้เย็น) ให้ยัดค่าใส่แกน Y บังคับสเกลทันที
-        if (yMin !== null) chartOptions.scales.y.min = yMin;
-        if (yMax !== null) chartOptions.scales.y.max = yMax;
-
-        // สั่งวาดกราฟ
         myChart = new Chart(ctx, {
             type: 'line',
             data: { labels: currentLabels, datasets: activeDatasets },
-            options: chartOptions
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { x: { ticks: { maxRotation: 45, minRotation: 45 } } },
+                animation: false
+            }
         });
-        
-        const btnReset = document.getElementById('btn-reset-zoom');
-        if(btnReset) btnReset.style.display = 'none';
     }
 
-    function resetZoom() {
-        if (myChart) {
-            myChart.resetZoom();
-            document.getElementById('btn-reset-zoom').style.display = 'none';
-        }
-    }
-
-    // 📍 คืนค่าตารางแบบปกติ (ไม่ซอย) แต่ใช้ thead หุ้มหัวตารางไว้
     function renderDataTable() {
         let dataDatasets = activeDatasets.filter(ds => !ds.isLimitLine);
+        let tableHTML = '<table class="data-table"><tr><th>เวลา (Timestamp)</th>';
         
-        let tableHTML = '<table class="data-table"><thead><tr><th>เวลา (Timestamp)</th>';
         dataDatasets.forEach(ds => { tableHTML += `<th>${ds.label}</th>`; });
-        tableHTML += '</tr></thead><tbody>';
+        tableHTML += '</tr>';
 
         for (let i = 0; i < currentLabels.length; i++) {
             tableHTML += `<tr><td>${currentLabels[i]}</td>`;
@@ -683,11 +402,12 @@
                         styleStr = 'color: rgb(255,0,0); font-weight: bold;';
                     }
                 }
+                
                 tableHTML += `<td style="${styleStr}">${val}</td>`;
             });
             tableHTML += '</tr>';
         }
-        tableHTML += '</tbody></table>';
+        tableHTML += '</table>';
         document.getElementById('data-table-container').innerHTML = tableHTML;
     }
 
@@ -695,6 +415,156 @@
         const method = document.getElementById('export-method').value;
         const emailInput = document.getElementById('export-email');
         emailInput.style.display = method === 'email' ? 'block' : 'none';
+    }
+
+    // ฟังก์ชันใหม่: Export ข้อมูลทั้งหมดในไฟล์เดียวตามช่วงเวลา แยก Sheet ตามชนิดอุปกรณ์
+    async function exportAllByDateRange() {
+        const startVal = document.getElementById('export-all-start').value;
+        const endVal = document.getElementById('export-all-end').value;
+
+        if (!startVal || !endVal) {
+            alert("⚠️ กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุดครับ");
+            return;
+        }
+
+        const [sy, sm, sd] = startVal.split('-').map(Number);
+        const [ey, em, ed] = endVal.split('-').map(Number);
+        const startDate = new Date(sy, sm - 1, sd, 0, 0, 0, 0);
+        const endDate = new Date(ey, em - 1, ed, 23, 59, 59, 999);
+
+        if (startDate > endDate) {
+            alert("❌ วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุดครับ");
+            return;
+        }
+
+        if (!rawData || rawData.length === 0) {
+            alert("⚠️ ยังไม่มีข้อมูลในระบบ กรุณารอโหลดข้อมูลสักครู่ครับ");
+            return;
+        }
+
+        showLoading("กำลังรวบรวมข้อมูลและแยก Sheet...");
+
+        try {
+            const sheetOrder = [
+                "อุณหภูมิห้อง",
+                "ความชื้นห้อง",
+                "ตู้เย็น 2-8 C",
+                "ตู้เย็น -20 C",
+                "ตู้เย็น -30 C",
+                "ตู้เย็น -70 C",
+                "อุปกรณ์อื่นๆ"
+            ];
+
+            // โครงสร้างเก็บข้อมูลแยกตาม Sheet: { timestamps: Set, cols: Set, map: { ts: { col: val } } }
+            const sheetBuckets = {};
+            sheetOrder.forEach(name => {
+                sheetBuckets[name] = { timestamps: new Set(), cols: new Set(), map: {} };
+            });
+
+            const addEntry = (sheetName, ts, colName, value) => {
+                const bucket = sheetBuckets[sheetName];
+                bucket.timestamps.add(ts);
+                bucket.cols.add(colName);
+                if (!bucket.map[ts]) bucket.map[ts] = {};
+                bucket.map[ts][colName] = value;
+            };
+
+            rawData.forEach(row => {
+                const rowDate = parseTimestamp(row.timestamp);
+                if (!rowDate || rowDate < startDate || rowDate > endDate) return;
+
+                const ts = row.timestamp;
+                const roomName = row.room || "ไม่ระบุห้อง";
+
+                // 1. อุณหภูมิห้อง
+                if (row.rTemp !== undefined && row.rTemp !== '' && row.rTemp !== '-') {
+                    const rTempNum = parseFloat(row.rTemp);
+                    if (!isNaN(rTempNum)) addEntry("อุณหภูมิห้อง", ts, roomName, rTempNum);
+                }
+
+                // 2. ความชื้นห้อง
+                if (row.rHum !== undefined && row.rHum !== '' && row.rHum !== '-') {
+                    const rHumNum = parseFloat(row.rHum);
+                    if (!isNaN(rHumNum)) addEntry("ความชื้นห้อง", ts, roomName, rHumNum);
+                }
+
+                // 3. เครื่องมือ/ตู้เย็น แยกตามชนิด
+                if (row.equipments && row.equipments !== '-' && row.equipments.trim() !== '') {
+                    const recordEquip = (eqName, eqValStr) => {
+                        const val = parseFloat(String(eqValStr).replace('°C', '').trim());
+                        if (!isNaN(val)) {
+                            const category = getEquipmentCategory(eqName);
+                            const colLabel = `${roomName}: ${eqName}`;
+                            addEntry(category, ts, colLabel, val);
+                        }
+                    };
+
+                    if (row.equipments.includes('=')) {
+                        row.equipments.split(',').forEach(item => {
+                            const parts = item.split('=');
+                            if (parts.length === 2) recordEquip(parts[0].trim(), parts[1]);
+                        });
+                    } else {
+                        const rawVal = row.equipTemp !== undefined ? row.equipTemp : (row['Equipments Temp'] !== undefined ? row['Equipments Temp'] : row.equipmentsTemp);
+                        if (rawVal !== undefined && rawVal !== '' && rawVal !== '-') {
+                            recordEquip(row.equipments.trim(), rawVal);
+                        }
+                    }
+                }
+            });
+
+            const wb = XLSX.utils.book_new();
+            let totalSheetsAdded = 0;
+
+            sheetOrder.forEach(sheetName => {
+                const bucket = sheetBuckets[sheetName];
+                if (bucket.timestamps.size === 0) return;
+
+                const sortedTs = Array.from(bucket.timestamps).sort((a, b) => parseTimestamp(a) - parseTimestamp(b));
+                const sortedCols = Array.from(bucket.cols).sort((a, b) => a.localeCompare(b, 'th'));
+
+                const ws_data = [["เวลา (Timestamp)", ...sortedCols]];
+                sortedTs.forEach(ts => {
+                    const rowArr = [ts];
+                    sortedCols.forEach(col => {
+                        const val = bucket.map[ts][col];
+                        rowArr.push(val !== undefined ? val : '');
+                    });
+                    ws_data.push(rowArr);
+                });
+
+                const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+                // ปรับความกว้างคอลัมน์อัตโนมัติ
+                ws['!cols'] = [
+                    { wch: 22 },
+                    ...sortedCols.map(c => ({ wch: Math.max(c.length + 4, 16) }))
+                ];
+
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+                totalSheetsAdded++;
+            });
+
+            if (totalSheetsAdded === 0) {
+                alert("⚠️ ไม่พบข้อมูลในช่วงเวลาที่เลือกครับ");
+                hideLoading();
+                return;
+            }
+
+            const fileName = `BML_All_Data_${startVal}_to_${endVal}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+
+            try {
+                await sendLogToBackend(`All_Data (${startVal} ถึง ${endVal})`, "excel_all_sheets", "download", "");
+            } catch (logErr) {
+                console.error("Log error:", logErr);
+            }
+
+            alert(`✅ ส่งออกไฟล์ Excel สำเร็จ! (${totalSheetsAdded} Sheet)`);
+        } catch (e) {
+            alert("❌ เกิดข้อผิดพลาดในการส่งออกข้อมูลทั้งหมด: " + e.message);
+        }
+        hideLoading();
     }
 
     async function handleExport() {
@@ -712,133 +582,24 @@
         try {
             if (format === 'pdf') {
                 document.getElementById('report-title').style.display = 'block';
-                
-                const tableContainer = document.getElementById('data-table-container');
-                const exportElement = document.getElementById('export-content');
-                
-                // 1. ปลดล็อกข้อจำกัด CSS ชั่วคราวเพื่อให้ตารางกางออกตามข้อมูลจริง
-                tableContainer.style.overflowX = 'visible';
-                exportElement.style.height = 'auto';
-                exportElement.style.width = 'auto'; 
-                exportElement.style.maxWidth = 'none';
-                
-                // 📍 2. ระบบคำนวณขนาดกระดาษอัตโนมัติ (A4 -> A3 -> A2)
-                const actualWidth = exportElement.scrollWidth;
-                
-                let paperFormat = 'a4';
-                let pdfWidthInches = 11.69;  // A4 แนวนอน
-                let pdfHeightInches = 8.27; 
-                let captureWidth = 1200;    
-                
-                // เช็คขนาดจากใหญ่สุดลงมาเล็กสุด
-                if (actualWidth > 2400) {
-                    paperFormat = 'a1';
-                    pdfWidthInches = 33.11;  // A1 กว้าง 23.39 นิ้ว
-                    pdfHeightInches = 23.39; // A1 สูง 16.54 นิ้ว
-                    captureWidth = Math.max(3394, actualWidth + 50); 
-                } 
-
-                else if (actualWidth > 1700) {
-                    paperFormat = 'a2';
-                    pdfWidthInches = 23.39;  // A2 กว้าง 23.39 นิ้ว
-                    pdfHeightInches = 16.54; // A2 สูง 16.54 นิ้ว
-                    captureWidth = Math.max(2400, actualWidth + 50); 
-                } 
-                else if (actualWidth > 1200) {
-                    paperFormat = 'a3';
-                    pdfWidthInches = 16.54;  // A3 กว้าง 16.54 นิ้ว
-                    pdfHeightInches = 11.69; // A3 สูง 11.69 นิ้ว
-                    captureWidth = Math.max(1700, actualWidth + 50); 
-                }
-                
-                // ล็อกความกว้างตามที่ระบบคำนวณได้
-                exportElement.style.width = captureWidth + 'px';
-                exportElement.style.margin = '0 auto';
-
-                // 3. สร้างภาพ Header แบบยืดหยุ่นตามความกว้างกระดาษ
-                const canvasWidth = Math.floor(pdfWidthInches * 200); // ความละเอียด 200 DPI
-                const hdrCanvas = document.createElement('canvas');
-                hdrCanvas.width = canvasWidth;
-                hdrCanvas.height = 200;
-                const ctxH = hdrCanvas.getContext('2d');
-                ctxH.fillStyle = "white";
-                ctxH.fillRect(0, 0, hdrCanvas.width, hdrCanvas.height);
-                
-                if (window.pdfLogoBase64) {
-                    const img = new Image();
-                    img.src = window.pdfLogoBase64;
-                    ctxH.drawImage(img, 100, 40, 280, 85);
-                }
-                
-                ctxH.font = "bold 60px 'Helvetica Neue', Arial, sans-serif";
-                ctxH.fillStyle = "#2c3e50";
-                ctxH.textAlign = "center";
-                ctxH.fillText("แบบบันทึกอุณหภูมิและความชื้น", hdrCanvas.width / 2, 110); 
-                
-                ctxH.beginPath();
-                ctxH.moveTo(100, 180);
-                ctxH.lineTo(hdrCanvas.width - 100, 180); // ลากเส้นถึงขอบขวากระดาษเสมอ
-                ctxH.strokeStyle = "#2c3e50";
-                ctxH.lineWidth = 4;
-                ctxH.stroke();
-                const headerData = hdrCanvas.toDataURL('image/jpeg', 1.0);
-
-                // 4. สร้างภาพ Footer แบบยืดหยุ่น
-                const ftrCanvas = document.createElement('canvas');
-                ftrCanvas.width = canvasWidth;
-                ftrCanvas.height = 100;
-                const ctxF = ftrCanvas.getContext('2d');
-                ctxF.fillStyle = "white";
-                ctxF.fillRect(0, 0, ftrCanvas.width, ftrCanvas.height);
-                
-                ctxF.beginPath();
-                ctxF.moveTo(100, 10);
-                ctxF.lineTo(ftrCanvas.width - 100, 10);
-                ctxF.strokeStyle = "#bdc3c7";
-                ctxF.lineWidth = 2;
-                ctxF.stroke();
-                
-                ctxF.font = "35px 'Helvetica Neue', Arial, sans-serif";
-                ctxF.fillStyle = "#34495e";
-                ctxF.textAlign = "left";
-                ctxF.fillText("FP-BML-BIO-00-008/4 แก้ไขครั้งที่ 09", 100, 60);
-                const footerData = ftrCanvas.toDataURL('image/jpeg', 1.0);
-
-                // 5. ตั้งค่ากระดาษโดยนำค่าที่คำนวณมาใช้งาน
+                const element = document.getElementById('export-content');
                 const opt = {
-                    margin: [1.1, 0.5, 0.8, 0.5], 
+                    margin: 0.5,
                     filename: `Report_${target}.pdf`,
-                    image: { type: 'jpeg', quality: 1 },
-                    html2canvas: { scale: 2, useCORS: true, scrollY: 0, windowWidth: captureWidth },
-                    jsPDF: { unit: 'in', format: paperFormat, orientation: 'landscape' },
-                    pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' } 
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2 },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } 
                 };
 
-                // 6. สั่งสร้าง PDF แล้วประทับตราตามขนาดกระดาษจริง
-                let worker = html2pdf().set(opt).from(exportElement).toPdf().get('pdf').then(function(pdf) {
-                    const totalPages = pdf.internal.getNumberOfPages();
-                    const footerY = pdfHeightInches - 0.67; // คำนวณพิกัดแกน Y สำหรับ Footer ให้พอดีความสูงกระดาษ
-                    for (let i = 1; i <= totalPages; i++) {
-                        pdf.setPage(i);
-                        pdf.addImage(headerData, 'JPEG', 0, 0, pdfWidthInches, 1.0);   
-                        pdf.addImage(footerData, 'JPEG', 0, footerY, pdfWidthInches, 0.5); 
-                    }
-                });
-
                 if (method === 'download') {
-                    await worker.save();
+                    await html2pdf().set(opt).from(element).save();
                     await sendLogToBackend(target, format, method, "");
                 } else {
-                    const pdfBase64 = await worker.outputPdf('datauristring');
+                    const pdfBase64 = await html2pdf().set(opt).from(element).outputPdf('datauristring');
                     const b64Data = pdfBase64.split(',')[1];
                     await sendLogToBackend(target, format, method, email, b64Data, "application/pdf", `Report_${target}.pdf`);
                 }
-                
-                // 7. คืนค่าหน้าจอให้กลับสู่ปกติ
                 document.getElementById('report-title').style.display = 'none';
-                tableContainer.style.overflowX = 'auto';
-                exportElement.style.width = 'auto'; 
-                exportElement.style.maxWidth = '100%';
 
             } else if (format === 'excel') {
                 let dataDatasets = activeDatasets.filter(ds => !ds.isLimitLine);
@@ -902,72 +663,7 @@
         document.getElementById('loading').style.display = 'none';
     }
 
-    // ==========================================
-    // เตรียมโหลดรูปโลโก้เข้า Cache เพื่อให้ประทับตรา PDF ได้
-    // ==========================================
-    window.pdfLogoBase64 = "";
-    
-    function preloadPDFLogo() {
-        const logoUrl = 'https://storage.googleapis.com/nh-uat-corp/2024/6/update_N_Health_d5a05fd0a9/update_N_Health_d5a05fd0a9.png';
-        const img = new Image();
-        img.crossOrigin = 'Anonymous';
-        
-        img.onload = function() {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-            window.pdfLogoBase64 = canvas.toDataURL('image/png'); 
-        };
-        img.src = logoUrl;
-    }
-
-    window.onload = () => {
-        loadData();
-        preloadPDFLogo();
-    };
-
-    window.addEventListener('load', () => {
-        if (checkLoginExpiration()) {
-            const savedUser = localStorage.getItem('lab_logged_in_user');
-            
-            const displayNameEl = document.getElementById('display-name');
-            const userProfileEl = document.getElementById('user-profile');
-            
-            if (displayNameEl && userProfileEl) {
-                displayNameEl.innerText = savedUser;
-                userProfileEl.style.display = 'block'; 
-            }
-            
-            if (typeof logUserActivity === "function") {
-                logUserActivity(document.title || "หน้าต่างย่อย", "เปิดดูหน้าต่าง");
-            }
-            
-            // ตั้งเวลาให้แอบเช็คหลังบ้านทุกๆ 1 นาที 
-            setInterval(checkLoginExpiration, 60000); 
-        }
-    });
-
-    function logUserActivity(pageName, actionName, detailsStr = "") {
-        const scriptUrl = SCRIPT_URL; 
-        const currentUser = localStorage.getItem('lab_logged_in_user') || "ไม่ระบุชื่อ (Guest)";
-        
-        const logPayload = {
-            user: currentUser,
-            page: pageName,
-            action: actionName,
-            details: detailsStr
-        };
-
-        const formData = new URLSearchParams();
-        formData.append('action', 'logActivity');
-        formData.append('data', JSON.stringify(logPayload));
-
-        fetch(scriptUrl, { method: 'POST', body: formData })
-            .catch(error => console.error("Log Error:", error));
-    }
-
+    window.onload = loadData;
 </script>
 </body>
 </html>
