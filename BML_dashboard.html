@@ -457,14 +457,14 @@
         const signRow1 = startRow;
         ws.mergeCells(signRow1, 1, signRow1, totalCols);
         const sCell1 = ws.getCell(signRow1, 1);
-        sCell1.value = `ผู้ทวนสอบ (Reviewed by): ____________________________________   ตำแหน่ง: ________________________   วันที่: ____ / ____ / ________`;
+        sCell1.value = `ผู้ทวนสอบ : ____________________________________   ตำแหน่ง: ________________________   วันที่: ____ / ____ / ________`;
         sCell1.font = { name: 'Sarabun', size: 10, color: { argb: 'FF334155' } };
         ws.getRow(signRow1).height = 24;
 
         const signRow2 = signRow1 + 1;
         ws.mergeCells(signRow2, 1, signRow2, totalCols);
         const sCell2 = ws.getCell(signRow2, 1);
-        sCell2.value = `ผู้อนุมัติ (Approved by / QM): _________________________________   ตำแหน่ง: ________________________   วันที่: ____ / ____ / ________`;
+        sCell2.value = `ผู้อนุมัติ : _________________________________   ตำแหน่ง: ________________________   วันที่: ____ / ____ / ________`;
         sCell2.font = { name: 'Sarabun', size: 10, color: { argb: 'FF334155' } };
         ws.getRow(signRow2).height = 24;
     }
@@ -968,7 +968,7 @@
             return;
         }
 
-        showLoading("⏳ กำลังสร้างรายงาน QM / Auditor (สรุป OOS + สรุปบันทึกไม่ครบ + กราฟทุก Sheet + Raw Log)...");
+        showLoading("⏳ กำลังสร้างรายงาน (สรุปค่าออกนอกช่วง + สรุปบันทึกไม่ครบ + กราฟทุก Sheet + Raw Log)...");
         await new Promise(resolve => setTimeout(resolve, 60));
 
         try {
@@ -1261,7 +1261,7 @@
             // SHEET 1: สรุปค่าเกินเกณฑ์ (OOS)
             // =========================================================================
             {
-                const wsOos = wb.addWorksheet("สรุปค่าเกินเกณฑ์ (OOS)", {
+                const wsOos = wb.addWorksheet("สรุปค่าเกินเกณฑ์", {
                     views: [{ showGridLines: true }],
                     pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
                 });
@@ -1269,7 +1269,7 @@
 
                 wsOos.mergeCells(1, 1, 1, oosColsCount);
                 const t1 = wsOos.getCell(1, 1);
-                t1.value = `N HEALTH MOLECULAR LABORATORY (BML) — สรุปรายการอุณหภูมิและความชื้นออกนอกเกณฑ์มาตรฐาน (Out of Specification Summary)`;
+                t1.value = `N HEALTH MOLECULAR LABORATORY (BML) — สรุปรายการอุณหภูมิและความชื้นออกนอกเกณฑ์มาตรฐาน`;
                 t1.font = { name: 'Sarabun', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
                 t1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00338D' } };
                 t1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -1296,7 +1296,7 @@
                 sec1.alignment = { vertical: 'middle', horizontal: 'left' };
                 wsOos.getRow(4).height = 22;
 
-                const sumCatHeaders = ["หมวดหมู่", "เกณฑ์มาตรฐาน", "ออกนอกช่วงรวม (ครั้ง)", "สูงกว่าเกณฑ์ (High)", "ต่ำกว่าเกณฑ์ (Low)", "ระบุการแก้ไขแล้ว", "ยังไม่ระบุหมายเหตุ", "สถานะภาพรวม"];
+                const sumCatHeaders = ["หมวดหมู่", "เกณฑ์มาตรฐาน", "ออกนอกช่วงรวม (ครั้ง)", "สูงกว่าเกณฑ์", "ต่ำกว่าเกณฑ์", "ระบุการแก้ไขแล้ว", "ยังไม่ระบุหมายเหตุ", "สถานะภาพรวม"];
                 const sumCatHeaderRow = wsOos.getRow(5);
                 sumCatHeaderRow.values = sumCatHeaders;
                 sumCatHeaderRow.height = 26;
@@ -1391,7 +1391,7 @@
                 const oosHeaders = [
                     "ลำดับ", "วันที่", "รอบเวลา", "เวลาบันทึกจริง", "หมวดหมู่",
                     "ห้องปฏิบัติการ", "พารามิเตอร์ / เครื่องมือ", "ค่าที่วัดได้",
-                    "เกณฑ์มาตรฐาน", "สถานะ", "ผู้บันทึก", "หมายเหตุ / การแก้ไข (Corrective Action)"
+                    "เกณฑ์มาตรฐาน", "สถานะ", "ผู้บันทึก", "หมายเหตุ / การแก้ไข"
                 ];
                 const oosHRow = wsOos.getRow(rIdx);
                 oosHRow.values = oosHeaders;
@@ -1463,7 +1463,7 @@
 
                 wsMiss.mergeCells(1, 1, 1, missColsCount);
                 const m1 = wsMiss.getCell(1, 1);
-                m1.value = `N HEALTH MOLECULAR LABORATORY (BML) — สรุปรายการบันทึกอุณหภูมิ/ความชื้นไม่ครบถ้วน (Missing & Incomplete Records)`;
+                m1.value = `N HEALTH MOLECULAR LABORATORY (BML) — สรุปรายการบันทึกอุณหภูมิ/ความชื้นไม่ครบถ้วน`;
                 m1.font = { name: 'Sarabun', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
                 m1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00338D' } };
                 m1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -1727,7 +1727,7 @@
                     }
                 }
 
-                const headers = ["วันที่ (Date)", "รอบเวลา (Session)", ...sortedCols];
+                const headers = ["วันที่", "รอบเวลา", ...sortedCols];
                 const headerRow = ws.getRow(tableHeaderRowIdx);
                 headerRow.values = headers;
                 headerRow.height = 34;
@@ -1807,7 +1807,7 @@
                         { label: "ค่าต่ำสุด (Min)", type: "MIN", bg: "FFF1F5F9" },
                         { label: "ค่าสูงสุด (Max)", type: "MAX", bg: "FFF1F5F9" },
                         { label: "ค่าเฉลี่ย (Mean)", type: "AVG", bg: "FFE2E8F0" },
-                        { label: "จำนวนเกินเกณฑ์ (Out of Spec)", type: "OOS", bg: "FFFEF2F2" }
+                        { label: "จำนวนเกินเกณฑ์", type: "OOS", bg: "FFFEF2F2" }
                     ];
 
                     summaryDefs.forEach(sDef => {
@@ -1891,7 +1891,7 @@
 
                 wsRaw.mergeCells(1, 1, 1, 10);
                 const rawTitle = wsRaw.getCell(1, 1);
-                rawTitle.value = `N HEALTH MOLECULAR LABORATORY (BML) — ข้อมูลบันทึกดิบทั้งหมด (Raw Audit Log)`;
+                rawTitle.value = `N HEALTH MOLECULAR LABORATORY (BML) — ข้อมูลบันทึกดิบทั้งหมด`;
                 rawTitle.font = { name: 'Sarabun', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
                 rawTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00338D' } };
                 rawTitle.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
