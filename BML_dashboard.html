@@ -343,17 +343,30 @@
         renderChart();
     }
 
-    function parseTimestamp(ts) {
+function parseTimestamp(ts) {
         if (!ts) return null;
         if (ts instanceof Date && !isNaN(ts.getTime())) return ts;
         const str = String(ts).trim();
-        const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\s,]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
-        if (dmyMatch) {
-            const p1 = parseInt(dmyMatch[1]), p2 = parseInt(dmyMatch[2]), yr = parseInt(dmyMatch[3]);
-            const day = p1 > 12 ? p1 : (p2 > 12 ? p2 : p1);
-            const month = p1 > 12 ? p2 : (p2 > 12 ? p1 : p2);
-            return new Date(yr, month - 1, day, parseInt(dmyMatch[4] || 0), parseInt(dmyMatch[5] || 0), parseInt(dmyMatch[6] || 0));
+
+        const isoMatch = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+        if (isoMatch) {
+            return new Date(
+                parseInt(isoMatch[1]), parseInt(isoMatch[2]) - 1, parseInt(isoMatch[3]),
+                parseInt(isoMatch[4] || 0), parseInt(isoMatch[5] || 0), parseInt(isoMatch[6] || 0)
+            );
         }
+
+        const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\s,]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+        if (slashMatch) {
+            const p1 = parseInt(slashMatch[1]), p2 = parseInt(slashMatch[2]), yr = parseInt(slashMatch[3]);
+            const month = p1 > 12 ? p2 : p1;
+            const day = p1 > 12 ? p1 : p2;
+            return new Date(
+                yr, month - 1, day,
+                parseInt(slashMatch[4] || 0), parseInt(slashMatch[5] || 0), parseInt(slashMatch[6] || 0)
+            );
+        }
+
         const d = new Date(str);
         return isNaN(d.getTime()) ? null : d;
     }
